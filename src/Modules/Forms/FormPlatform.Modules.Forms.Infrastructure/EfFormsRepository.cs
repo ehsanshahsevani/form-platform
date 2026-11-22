@@ -80,9 +80,19 @@ public sealed class EfFormsRepository(FormDbContext db, ITenantContext tenant) :
 		{
 			throw new PersistenceConcurrencyException("A concurrent update prevented the operation.", exception);
 		}
-		catch (DbUpdateException exception) when (IsSqlServerUniqueConstraintConflict(exception))
+		catch (DbUpdateException exception)
 		{
-			throw new PersistenceConstraintException("A unique persistence constraint was violated.", exception);
+			if (addedVersions.Count > 0 && IsSqlServerUniqueConstraintConflict(exception))
+			{
+				throw new PersistenceConcurrencyException("A concurrent draft version creation was detected.", exception);
+			}
+
+			if (IsSqlServerUniqueConstraintConflict(exception))
+			{
+				throw new PersistenceConstraintException("A unique persistence constraint was violated.", exception);
+			}
+
+			throw;
 		}
 	}
 

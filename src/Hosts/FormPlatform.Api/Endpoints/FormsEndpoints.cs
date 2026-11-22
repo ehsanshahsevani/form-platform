@@ -1,4 +1,5 @@
 using FormPlatform.Api;
+using FormPlatform.Application.Abstractions;
 using FormPlatform.Modules.Forms.Application;
 using FormPlatform.Modules.Forms.Contracts;
 using Microsoft.AspNetCore.Mvc;
@@ -27,7 +28,7 @@ internal static class FormsEndpoints
 		FormsService service,
 		CancellationToken cancellationToken)
 	{
-		var result = await service.CreateAsync(request, cancellationToken);
+		Result<FormResponse> result = await service.CreateAsync(request, cancellationToken);
 		return ApiResultMapper.Map(result, CreateFormResponse);
 	}
 

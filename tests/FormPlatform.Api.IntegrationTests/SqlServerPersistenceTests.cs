@@ -123,12 +123,9 @@ public sealed class SqlServerPersistenceTests
                 var repository = new EfFormsRepository(repositoryContext, new TestTenantContext(tenantA));
                 Assert.Null(await repository.GetAsync(Guid.NewGuid(), tenantB, CancellationToken.None));
                 Assert.Empty(await repository.ListAsync(tenantB, CancellationToken.None));
-                Assert.Throws<InvalidOperationException>(() =>
-                {
-                    _ = repository.AddAsync(
-                        Form.Create(tenantB, "wrong-tenant", "Wrong tenant", null, FormStatus.Draft, now),
-                        CancellationToken.None);
-                });
+                await Assert.ThrowsAsync<InvalidOperationException>(() => repository.AddAsync(
+                    Form.Create(tenantB, "wrong-tenant", "Wrong tenant", null, FormStatus.Draft, now),
+                    CancellationToken.None));
             }
 
             await AssertDatabaseConstraintViolation(connection, tenantA, async context =>
