@@ -74,8 +74,10 @@ public sealed record TenantResolutionResult
 		return new(true, tenantId, userId, source, null);
 	}
 
-	public static TenantResolutionResult Failure(TenantResolutionFailureReason reason) =>
-		new(false, null, null, TenantResolutionSource.None, reason);
+    public static TenantResolutionResult Failure(TenantResolutionFailureReason reason)
+    {
+        return new(false, null, null, TenantResolutionSource.None, reason);
+    }
 }
 
 public enum TenantResolutionFailureReason

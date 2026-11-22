@@ -32,9 +32,16 @@ internal static class ApiResultMapper
             _ => "An unexpected error occurred."
         };
 
+        var extensions = new Dictionary<string, object?>();
+        if (error.Details is { Count: > 0 })
+        {
+            extensions["errors"] = error.Details;
+        }
+
         return Results.Problem(
             statusCode: statusCode,
             title: title,
-            detail: statusCode == StatusCodes.Status500InternalServerError ? null : error.Description);
+            detail: statusCode == StatusCodes.Status500InternalServerError ? null : error.Description,
+            extensions: extensions);
     }
 }

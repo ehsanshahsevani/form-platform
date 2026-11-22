@@ -1,6 +1,8 @@
 using FormPlatform.Application.Abstractions;
 using FormPlatform.Application.Abstractions.Tenancy;
 using FormPlatform.Modules.Forms.Application;
+using FormPlatform.Modules.Forms.Application.Fields;
+using FormPlatform.Modules.Forms.Application.Schema;
 using FormPlatform.Modules.Forms.Domain;
 using Xunit;
 
@@ -12,7 +14,7 @@ public sealed class ApplicationTests
     public async Task Application_rejects_unresolved_tenant_before_repository_access()
     {
         var repository = new InMemoryRepository();
-        var service = new FormsService(repository, new TestTenantContext(), new SystemClock());
+        var service = new FormsService(repository, new TestTenantContext(), new SystemClock(), CreateSchemaValidator());
 
         var result = await service.CreateAsync(new("code", "name", null), CancellationToken.None);
 
@@ -62,5 +64,11 @@ public sealed class ApplicationTests
         public Task<Form?> GetAsync(Guid id, Guid tenantId, CancellationToken cancellationToken) => Task.FromResult(Forms.SingleOrDefault(form => form.Id == id && form.TenantId == tenantId));
         public Task<IReadOnlyList<Form>> ListAsync(Guid tenantId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Form>>(Forms.Where(form => form.TenantId == tenantId).ToList());
         public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    private static IFormSchemaValidator CreateSchemaValidator()
+    {
+        var definitions = new IFieldTypeDefinition[] { new TextFieldTypeDefinition(), new NumberFieldTypeDefinition() };
+        return new FormSchemaValidator(new FieldTypeRegistry(definitions), new FormSchemaSerializer(), new LegacySchemaMigrator());
     }
 }

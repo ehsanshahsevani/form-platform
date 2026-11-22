@@ -1,6 +1,7 @@
 namespace FormPlatform.Application.Abstractions;
 
-public sealed record Error(string Code, string Description);
+public sealed record Error(string Code, string Description, IReadOnlyList<ErrorDetail>? Details = null);
+public sealed record ErrorDetail(string Code, string Path, string Message);
 public class Result
 {
 	protected Result(bool isSuccess, Error? error)

@@ -21,6 +21,7 @@ app.UseSwaggerUI();
 app.MapGet("/health", () => Results.Ok(new { status = "healthy" }));
 app.MapFormsEndpoints();
 app.MapRuntimeEndpoints();
+app.MapFieldTypeEndpoints();
 
 app.Run();
 

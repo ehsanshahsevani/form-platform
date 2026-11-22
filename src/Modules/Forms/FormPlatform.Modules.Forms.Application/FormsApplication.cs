@@ -2,6 +2,8 @@ using FormPlatform.Application.Abstractions;
 using FormPlatform.Application.Abstractions.Tenancy;
 using FormPlatform.Modules.Forms.Contracts;
 using FormPlatform.Modules.Forms.Domain;
+using FormPlatform.Modules.Forms.Application.Fields;
+using FormPlatform.Modules.Forms.Application.Schema;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -28,7 +30,11 @@ public interface ISubmissionRepository
 public sealed class PersistenceConcurrencyException(string message, Exception? innerException = null) : Exception(message, innerException);
 public sealed class PersistenceConstraintException(string message, Exception? innerException = null) : Exception(message, innerException);
 
-public sealed class FormsService(IFormsRepository repository, ITenantContext tenant, IClock clock)
+public sealed class FormsService(
+    IFormsRepository repository,
+    ITenantContext tenant,
+    IClock clock,
+    IFormSchemaValidator schemaValidator)
 {
 	public async Task<Result<FormResponse>> CreateAsync(CreateFormRequest request, CancellationToken cancellationToken)
 	{
@@ -88,6 +94,20 @@ public sealed class FormsService(IFormsRepository repository, ITenantContext ten
 		return Result<IReadOnlyList<FormResponse>>.Success(forms.Select(Map).ToList());
 	}
 
+	public async Task<Result<VersionResponse>> GetVersionAsync(Guid formId, Guid versionId, CancellationToken cancellationToken)
+	{
+		if (!tenant.IsResolved || tenant.TenantId == Guid.Empty)
+		{
+			return Result<VersionResponse>.Failure(new Error("Tenant.Required", "A tenant context is required."));
+		}
+
+		var form = await repository.GetAsync(formId, tenant.TenantId, cancellationToken);
+		var version = form?.Versions.SingleOrDefault(item => item.Id == versionId);
+		return version is null
+			? Result<VersionResponse>.Failure(NotFoundError())
+			: Result<VersionResponse>.Success(Map(version));
+	}
+
 	public async Task<Result<VersionResponse>> CreateVersionAsync(Guid formId, string? schema, CancellationToken cancellationToken)
 	{
 		if (!tenant.IsResolved || tenant.TenantId == Guid.Empty)
@@ -101,9 +121,13 @@ public sealed class FormsService(IFormsRepository repository, ITenantContext ten
 			return Result<VersionResponse>.Failure(NotFoundError());
 		}
 
-		if (schema is not null && !SchemaDocument.IsValid(schema))
+		if (schema is not null)
 		{
-			return Result<VersionResponse>.Failure(new Error("Forms.InvalidSchema", "The form schema is invalid."));
+			var validation = schemaValidator.ValidateDraft(schema);
+			if (!validation.IsValid)
+			{
+				return Result<VersionResponse>.Failure(ToSchemaError(validation.Errors));
+			}
 		}
 
 		var version = form.CreateDraftVersion(clock.UtcNow);
@@ -113,6 +137,7 @@ public sealed class FormsService(IFormsRepository repository, ITenantContext ten
 		}
 
 		repository.AddVersion(version);
+
 		try
 		{
 			await repository.SaveChangesAsync(cancellationToken);
@@ -143,6 +168,12 @@ public sealed class FormsService(IFormsRepository repository, ITenantContext ten
 			return Result<VersionResponse>.Failure(NotFoundError());
 		}
 
+		var validation = schemaValidator.ValidateForPublish(version.Schema);
+		if (!validation.IsValid)
+		{
+			return Result<VersionResponse>.Failure(ToSchemaError(validation.Errors));
+		}
+
 		try
 		{
 			version.Publish(clock.UtcNow);
@@ -161,6 +192,10 @@ public sealed class FormsService(IFormsRepository repository, ITenantContext ten
 	}
 
 	private static Error NotFoundError() => new("Forms.NotFound", "The requested form or version was not found.");
+	private static Error ToSchemaError(IReadOnlyList<SchemaValidationIssue> errors) => new(
+		"Forms.InvalidSchema",
+		"The form schema is invalid.",
+		errors.Select(error => new ErrorDetail(error.Code, error.Path, error.Message)).ToArray());
 	private static Error ConcurrencyError() => new("Forms.ConcurrencyConflict", "The form changed concurrently. Reload and retry.");
 	private static Error ConflictError() => new("Forms.Conflict", "A unique form code or version number is already in use.");
 	private static FormResponse Map(Form form) => new(form.Id, form.TenantId, form.Code, form.Name, form.Description, form.Status.ToString(), form.CreatedAtUtc, form.UpdatedAtUtc);
@@ -259,6 +294,13 @@ public static class FormsApplicationRegistration
 	public static IServiceCollection AddFormsApplication(this IServiceCollection services)
 	{
 		services.AddSingleton<IClock, SystemClock>();
+		services.AddSingleton<IFieldTypeDefinition, TextFieldTypeDefinition>();
+		services.AddSingleton<IFieldTypeDefinition, NumberFieldTypeDefinition>();
+		services.AddSingleton<IFieldTypeRegistry, FieldTypeRegistry>();
+		services.AddSingleton<FormSchemaSerializer>();
+		services.AddSingleton<LegacySchemaMigrator>();
+		services.AddSingleton<IFormSchemaValidator, FormSchemaValidator>();
+		services.AddSingleton<FieldTypeCatalog>();
 		services.AddScoped<FormsService>();
 		services.AddScoped<SubmissionManager>();
 		return services;

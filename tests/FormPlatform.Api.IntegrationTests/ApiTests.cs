@@ -1,8 +1,7 @@
-using Xunit;
 using System.Collections.Concurrent;
-using System.Text.Json;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using FormPlatform.Application.Abstractions;
 using FormPlatform.Modules.Forms.Application;
 using FormPlatform.Modules.Forms.Contracts;
@@ -13,117 +12,451 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Xunit;
+
 namespace FormPlatform.Api.IntegrationTests;
+
 public sealed class ApiTests : IClassFixture<ApiFactory>
 {
- private readonly HttpClient _client; public ApiTests(ApiFactory factory){_client=factory.CreateClient();}
- [Fact] public async Task Health_endpoint_works() { var ct=CancellationToken.None; Assert.Equal(HttpStatusCode.OK,(await _client.GetAsync("/health",ct)).StatusCode); }
- [Fact] public async Task Api_rejects_missing_tenant() { _client.DefaultRequestHeaders.Remove("X-Tenant-Id"); var response=await _client.GetAsync("/api/v1/forms",CancellationToken.None); Assert.Equal(HttpStatusCode.BadRequest,response.StatusCode); }
- [Fact] public async Task Swagger_document_is_available() { var ct=CancellationToken.None; Assert.Equal(HttpStatusCode.OK,(await _client.GetAsync("/swagger/v1/swagger.json",ct)).StatusCode); }
- [Fact] public async Task Form_version_publish_and_tenant_isolation_work()
- {
-  var ct=CancellationToken.None; var a=Guid.NewGuid(); var b=Guid.NewGuid(); _client.DefaultRequestHeaders.Add("X-Tenant-Id",a.ToString());
-  var response=await _client.PostAsJsonAsync("/api/v1/forms",new CreateFormRequest("contact","Contact",null),ct); Assert.Equal(HttpStatusCode.Created,response.StatusCode);
-  var form=await response.Content.ReadFromJsonAsync<FormResponse>(cancellationToken:ct); Assert.NotNull(form);
-  Assert.Equal(HttpStatusCode.OK,(await _client.GetAsync($"/api/v1/forms/{form.Id}",ct)).StatusCode);
-  _client.DefaultRequestHeaders.Remove("X-Tenant-Id"); _client.DefaultRequestHeaders.Add("X-Tenant-Id",b.ToString());
-  Assert.Equal(HttpStatusCode.NotFound,(await _client.GetAsync($"/api/v1/forms/{form.Id}",ct)).StatusCode);
-  Assert.Equal(HttpStatusCode.OK,(await _client.GetAsync("/api/v1/forms",ct)).StatusCode);
-  Assert.Equal(HttpStatusCode.NotFound,(await _client.PostAsJsonAsync($"/api/v1/forms/{form.Id}/versions",new CreateVersionRequest(null),ct)).StatusCode);
-  _client.DefaultRequestHeaders.Remove("X-Tenant-Id"); _client.DefaultRequestHeaders.Add("X-Tenant-Id",a.ToString());
-  var created=await _client.PostAsJsonAsync($"/api/v1/forms/{form.Id}/versions",new CreateVersionRequest("{\"metadata\":{},\"fields\":[]}"),ct); Assert.Equal(HttpStatusCode.Created,created.StatusCode);
-  var ver=await created.Content.ReadFromJsonAsync<VersionResponse>(cancellationToken:ct); Assert.NotNull(ver);
-  Assert.Equal(HttpStatusCode.OK,(await _client.PostAsync($"/api/v1/forms/{form.Id}/versions/{ver.Id}/publish",null,ct)).StatusCode);
-  _client.DefaultRequestHeaders.Remove("X-Tenant-Id"); _client.DefaultRequestHeaders.Add("X-Tenant-Id",b.ToString());
-  Assert.Equal(HttpStatusCode.NotFound,(await _client.PostAsync($"/api/v1/forms/{form.Id}/versions/{ver.Id}/publish",null,ct)).StatusCode);
-  _client.DefaultRequestHeaders.Remove("X-Tenant-Id");
- }
+	private readonly HttpClient _client;
 
- [Fact]
- public async Task Submissions_require_a_published_version_round_trip_data_and_respect_tenant_scope()
- {
-  var ct=CancellationToken.None; var tenantA=Guid.NewGuid(); var tenantB=Guid.NewGuid();
-  _client.DefaultRequestHeaders.Add("X-Tenant-Id",tenantA.ToString());
-  var formResponse=await _client.PostAsJsonAsync("/api/v1/forms",new CreateFormRequest($"submission-{Guid.NewGuid():N}","Submission test",null),ct);
-  Assert.Equal(HttpStatusCode.Created,formResponse.StatusCode);
-  var form=await formResponse.Content.ReadFromJsonAsync<FormResponse>(cancellationToken:ct); Assert.NotNull(form);
+	public ApiTests(ApiFactory factory)
+	{
+		_client = factory.CreateClient();
+	}
 
-  const string schema="{\"metadata\":{},\"fields\":[{\"id\":\"name\",\"type\":\"text\",\"name\":\"Name\",\"configuration\":{}}]}";
-  var versionResponse=await _client.PostAsJsonAsync($"/api/v1/forms/{form.Id}/versions",new CreateVersionRequest(schema),ct);
-  Assert.Equal(HttpStatusCode.Created,versionResponse.StatusCode);
-  var version=await versionResponse.Content.ReadFromJsonAsync<VersionResponse>(cancellationToken:ct); Assert.NotNull(version);
-  var submissionRoute=$"/api/v1/runtime/forms/{form.Id}/versions/{version.Id}/submissions";
+	[Fact]
+	public async Task Health_endpoint_works()
+	{
+		var ct = CancellationToken.None;
+		var response = await _client.GetAsync("/health", ct);
 
-  var draftSubmission=await _client.PostAsJsonAsync(submissionRoute,new { data=new { name="Draft attempt" } },ct);
-  Assert.Equal(HttpStatusCode.Conflict,draftSubmission.StatusCode);
+		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+	}
 
-  Assert.Equal(HttpStatusCode.OK,(await _client.PostAsync($"/api/v1/forms/{form.Id}/versions/{version.Id}/publish",null,ct)).StatusCode);
-  var created=await _client.PostAsJsonAsync(submissionRoute,new { data=new { name="Ada", answers=new { choice=2 } } },ct);
-  Assert.Equal(HttpStatusCode.Created,created.StatusCode);
-  var submission=await created.Content.ReadFromJsonAsync<SubmissionResponse>(cancellationToken:ct); Assert.NotNull(submission);
-  Assert.Equal("{\"name\":\"Ada\",\"answers\":{\"choice\":2}}",submission.Data.GetRawText());
+	[Fact]
+	public async Task Api_rejects_missing_tenant()
+	{
+		_client.DefaultRequestHeaders.Remove("X-Tenant-Id");
 
-  var read=await _client.GetFromJsonAsync<SubmissionResponse>($"/api/v1/runtime/submissions/{submission.Id}",ct);
-  Assert.NotNull(read);
-  Assert.Equal(submission.Data.GetRawText(),read.Data.GetRawText());
-  using var listed=await JsonDocument.ParseAsync(await _client.GetStreamAsync($"/api/v1/forms/{form.Id}/submissions",ct),cancellationToken:ct);
-  Assert.Equal(1,listed.RootElement.GetArrayLength());
+		var response = await _client.GetAsync("/api/v1/forms", CancellationToken.None);
 
-  _client.DefaultRequestHeaders.Remove("X-Tenant-Id"); _client.DefaultRequestHeaders.Add("X-Tenant-Id",tenantB.ToString());
-  Assert.Equal(HttpStatusCode.NotFound,(await _client.GetAsync($"/api/v1/runtime/submissions/{submission.Id}",ct)).StatusCode);
-  Assert.Equal(HttpStatusCode.NotFound,(await _client.GetAsync($"/api/v1/forms/{form.Id}/submissions",ct)).StatusCode);
- }
+		Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+	}
+
+	[Fact]
+	public async Task Swagger_document_is_available()
+	{
+		var ct = CancellationToken.None;
+		var response = await _client.GetAsync("/swagger/v1/swagger.json", ct);
+
+		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+	}
+
+	[Fact]
+	public async Task Form_version_publish_and_tenant_isolation_work()
+	{
+		var ct = CancellationToken.None;
+		var a = Guid.NewGuid();
+		var b = Guid.NewGuid();
+		_client.DefaultRequestHeaders.Add("X-Tenant-Id", a.ToString());
+
+		var response = await _client.PostAsJsonAsync(
+			"/api/v1/forms",
+			new CreateFormRequest("contact", "Contact", null),
+			ct);
+		Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+		var form = await response.Content.ReadFromJsonAsync<FormResponse>(cancellationToken: ct);
+		Assert.NotNull(form);
+		Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"/api/v1/forms/{form.Id}", ct)).StatusCode);
+
+		_client.DefaultRequestHeaders.Remove("X-Tenant-Id");
+		_client.DefaultRequestHeaders.Add("X-Tenant-Id", b.ToString());
+		Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/v1/forms/{form.Id}", ct)).StatusCode);
+		Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/api/v1/forms", ct)).StatusCode);
+		var crossTenantDraft = await _client.PostAsJsonAsync(
+			$"/api/v1/forms/{form.Id}/versions",
+			new CreateVersionRequest(null),
+			ct);
+		Assert.Equal(HttpStatusCode.NotFound, crossTenantDraft.StatusCode);
+		_client.DefaultRequestHeaders.Remove("X-Tenant-Id");
+		_client.DefaultRequestHeaders.Add("X-Tenant-Id", a.ToString());
+		const string validStructuredSchema = """
+			{
+			  "schemaVersion": 2,
+			  "metadata": {},
+			  "pages": [
+			    {
+			      "id": "page",
+			      "title": "Page",
+			      "sections": [
+			        {
+			          "id": "section",
+			          "title": "Section",
+			          "fields": [
+			            {
+			              "id": "field",
+			              "type": "standard.text",
+			              "name": "name",
+			              "label": "Name",
+			              "configVersion": 1,
+			              "config": {}
+			            }
+			          ]
+			        }
+			      ]
+			    }
+			  ]
+			}
+			""";
+		var created = await _client.PostAsJsonAsync(
+			$"/api/v1/forms/{form.Id}/versions",
+			new CreateVersionRequest(validStructuredSchema),
+			ct);
+		Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+
+		var ver = await created.Content.ReadFromJsonAsync<VersionResponse>(cancellationToken: ct);
+		Assert.NotNull(ver);
+		var publishResponse = await _client.PostAsync(
+			$"/api/v1/forms/{form.Id}/versions/{ver.Id}/publish",
+			null,
+			ct);
+		Assert.Equal(HttpStatusCode.OK, publishResponse.StatusCode);
+		_client.DefaultRequestHeaders.Remove("X-Tenant-Id");
+		_client.DefaultRequestHeaders.Add("X-Tenant-Id", b.ToString());
+		var crossTenantPublish = await _client.PostAsync(
+			$"/api/v1/forms/{form.Id}/versions/{ver.Id}/publish",
+			null,
+			ct);
+		Assert.Equal(HttpStatusCode.NotFound, crossTenantPublish.StatusCode);
+		_client.DefaultRequestHeaders.Remove("X-Tenant-Id");
+	}
+
+	[Fact]
+	public async Task Field_type_catalog_is_public_and_invalid_schema_returns_structured_errors()
+	{
+		var ct = CancellationToken.None;
+		var catalog = await _client.GetFromJsonAsync<FieldTypeResponse[]>("/api/v1/field-types", ct);
+		Assert.NotNull(catalog);
+		Assert.Contains(catalog, field => field.Code == "standard.text");
+		Assert.Contains(catalog, field => field.Code == "standard.number");
+
+		var tenant = Guid.NewGuid();
+		_client.DefaultRequestHeaders.Add("X-Tenant-Id", tenant.ToString());
+		var formResponse = await _client.PostAsJsonAsync(
+			"/api/v1/forms",
+			new CreateFormRequest($"invalid-{Guid.NewGuid():N}", "Invalid schema", null),
+			ct);
+		var form = await formResponse.Content.ReadFromJsonAsync<FormResponse>(cancellationToken: ct);
+		Assert.NotNull(form);
+		const string invalidSchema = """
+			{
+			  "schemaVersion": 2,
+			  "metadata": {},
+			  "pages": [
+			    {
+			      "id": "page",
+			      "title": "Page",
+			      "sections": [
+			        {
+			          "id": "section",
+			          "title": "Section",
+			          "fields": [
+			            {
+			              "id": "field",
+			              "type": "standard.text",
+			              "name": "name",
+			              "label": "Name",
+			              "configVersion": 1,
+			              "config": { "unknown": true }
+			            }
+			          ]
+			        }
+			      ]
+			    }
+			  ]
+			}
+			""";
+		var response = await _client.PostAsJsonAsync(
+			$"/api/v1/forms/{form.Id}/versions",
+			new CreateVersionRequest(invalidSchema),
+			ct);
+		Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+		using var problem = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+		Assert.True(problem.RootElement.TryGetProperty("errors", out var errors));
+		Assert.Contains(
+			errors.EnumerateArray(),
+			error => error.GetProperty("code").GetString() == "field.config.property.unknown");
+
+		var emptyDraft = await _client.PostAsJsonAsync(
+			$"/api/v1/forms/{form.Id}/versions",
+			new CreateVersionRequest(null),
+			ct);
+		var emptyVersion = await emptyDraft.Content.ReadFromJsonAsync<VersionResponse>(cancellationToken: ct);
+		Assert.NotNull(emptyVersion);
+		var publishEmpty = await _client.PostAsync($"/api/v1/forms/{form.Id}/versions/{emptyVersion.Id}/publish", null, ct);
+		Assert.Equal(HttpStatusCode.BadRequest, publishEmpty.StatusCode);
+		using var emptyProblem = JsonDocument.Parse(await publishEmpty.Content.ReadAsStringAsync(ct));
+		Assert.Contains(
+			emptyProblem.RootElement.GetProperty("errors").EnumerateArray(),
+			error => error.GetProperty("code").GetString() == "schema.publish.fields.required");
+		_client.DefaultRequestHeaders.Remove("X-Tenant-Id");
+	}
+
+	[Fact]
+	public async Task Legacy_schema_is_read_and_published_without_rewriting_persisted_content()
+	{
+		var ct = CancellationToken.None;
+		var tenant = Guid.NewGuid();
+		_client.DefaultRequestHeaders.Add("X-Tenant-Id", tenant.ToString());
+		var formResponse = await _client.PostAsJsonAsync(
+			"/api/v1/forms",
+			new CreateFormRequest($"legacy-{Guid.NewGuid():N}", "Legacy form", null),
+			ct);
+		var form = await formResponse.Content.ReadFromJsonAsync<FormResponse>(cancellationToken: ct);
+		Assert.NotNull(form);
+
+		const string legacySchema = """
+			{
+			  "metadata": { "title": "Old form" },
+			  "fields": [
+			    {
+			      "id": "old-name",
+			      "type": "text",
+			      "name": "fullName",
+			      "configuration": { "required": true }
+			    }
+			  ]
+			}
+			""";
+		var created = await _client.PostAsJsonAsync(
+			$"/api/v1/forms/{form.Id}/versions",
+			new CreateVersionRequest(legacySchema),
+			ct);
+		Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+		var draft = await created.Content.ReadFromJsonAsync<VersionResponse>(cancellationToken: ct);
+		Assert.NotNull(draft);
+		Assert.Equal(1, draft.SchemaVersion);
+		Assert.Equal(legacySchema, draft.Schema);
+
+		var read = await _client.GetFromJsonAsync<VersionResponse>($"/api/v1/forms/{form.Id}/versions/{draft.Id}", ct);
+		Assert.NotNull(read);
+		Assert.Equal(legacySchema, read.Schema);
+		var publishResponse = await _client.PostAsync(
+			$"/api/v1/forms/{form.Id}/versions/{draft.Id}/publish",
+			null,
+			ct);
+		Assert.Equal(HttpStatusCode.OK, publishResponse.StatusCode);
+		var published = await _client.GetFromJsonAsync<VersionResponse>($"/api/v1/forms/{form.Id}/versions/{draft.Id}", ct);
+		Assert.NotNull(published);
+		Assert.Equal(1, published.SchemaVersion);
+		Assert.Equal(legacySchema, published.Schema);
+		_client.DefaultRequestHeaders.Remove("X-Tenant-Id");
+		_client.DefaultRequestHeaders.Add("X-Tenant-Id", Guid.NewGuid().ToString());
+		var crossTenantRead = await _client.GetAsync(
+			$"/api/v1/forms/{form.Id}/versions/{draft.Id}",
+			ct);
+		Assert.Equal(HttpStatusCode.NotFound, crossTenantRead.StatusCode);
+		_client.DefaultRequestHeaders.Remove("X-Tenant-Id");
+	}
+
+	[Fact]
+	public async Task Submissions_require_a_published_version_round_trip_data_and_respect_tenant_scope()
+	{
+		var ct = CancellationToken.None;
+		var tenantA = Guid.NewGuid();
+		var tenantB = Guid.NewGuid();
+		_client.DefaultRequestHeaders.Add("X-Tenant-Id", tenantA.ToString());
+		var formResponse = await _client.PostAsJsonAsync(
+			"/api/v1/forms",
+			new CreateFormRequest($"submission-{Guid.NewGuid():N}", "Submission test", null),
+			ct);
+		Assert.Equal(HttpStatusCode.Created, formResponse.StatusCode);
+		var form = await formResponse.Content.ReadFromJsonAsync<FormResponse>(cancellationToken: ct);
+		Assert.NotNull(form);
+
+		const string schema = """
+			{
+			  "metadata": {},
+			  "fields": [
+			    {
+			      "id": "name",
+			      "type": "text",
+			      "name": "Name",
+			      "configuration": {}
+			    }
+			  ]
+			}
+			""";
+		var versionResponse = await _client.PostAsJsonAsync(
+			$"/api/v1/forms/{form.Id}/versions",
+			new CreateVersionRequest(schema),
+			ct);
+		Assert.Equal(HttpStatusCode.Created, versionResponse.StatusCode);
+		var version = await versionResponse.Content.ReadFromJsonAsync<VersionResponse>(cancellationToken: ct);
+		Assert.NotNull(version);
+		var submissionRoute = $"/api/v1/runtime/forms/{form.Id}/versions/{version.Id}/submissions";
+
+		var draftSubmission = await _client.PostAsJsonAsync(
+			submissionRoute,
+			new { data = new { name = "Draft attempt" } },
+			ct);
+		Assert.Equal(HttpStatusCode.Conflict, draftSubmission.StatusCode);
+
+		var publishResponse = await _client.PostAsync(
+			$"/api/v1/forms/{form.Id}/versions/{version.Id}/publish",
+			null,
+			ct);
+		Assert.Equal(HttpStatusCode.OK, publishResponse.StatusCode);
+
+		var created = await _client.PostAsJsonAsync(
+			submissionRoute,
+			new { data = new { name = "Ada", answers = new { choice = 2 } } },
+			ct);
+		Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+		var submission = await created.Content.ReadFromJsonAsync<SubmissionResponse>(cancellationToken: ct);
+		Assert.NotNull(submission);
+		Assert.Equal("{\"name\":\"Ada\",\"answers\":{\"choice\":2}}", submission.Data.GetRawText());
+
+		var read = await _client.GetFromJsonAsync<SubmissionResponse>($"/api/v1/runtime/submissions/{submission.Id}", ct);
+		Assert.NotNull(read);
+		Assert.Equal(submission.Data.GetRawText(), read.Data.GetRawText());
+		var submissionsStream = await _client.GetStreamAsync(
+			$"/api/v1/forms/{form.Id}/submissions",
+			ct);
+		using var listed = await JsonDocument.ParseAsync(
+			submissionsStream,
+			cancellationToken: ct);
+		Assert.Equal(1, listed.RootElement.GetArrayLength());
+
+		_client.DefaultRequestHeaders.Remove("X-Tenant-Id");
+		_client.DefaultRequestHeaders.Add("X-Tenant-Id", tenantB.ToString());
+		var crossTenantSubmission = await _client.GetAsync(
+			$"/api/v1/runtime/submissions/{submission.Id}",
+			ct);
+		Assert.Equal(HttpStatusCode.NotFound, crossTenantSubmission.StatusCode);
+
+		var crossTenantList = await _client.GetAsync(
+			$"/api/v1/forms/{form.Id}/submissions",
+			ct);
+		Assert.Equal(HttpStatusCode.NotFound, crossTenantList.StatusCode);
+	}
 }
+
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
- protected override void ConfigureWebHost(IWebHostBuilder builder)=>builder.ConfigureServices(services=>{
- services.RemoveAll<FormDbContext>(); services.RemoveAll<DbContextOptions<FormDbContext>>(); services.RemoveAll<IFormsRepository>(); services.AddSingleton<IFormsRepository,MemoryFormsRepository>();
- services.RemoveAll<ISubmissionRepository>(); services.AddSingleton<ISubmissionRepository,MemorySubmissionRepository>();
- });
+	protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.ConfigureServices(services =>
+	{
+		services.RemoveAll<FormDbContext>();
+		services.RemoveAll<DbContextOptions<FormDbContext>>();
+		services.RemoveAll<IFormsRepository>();
+		services.AddSingleton<IFormsRepository, MemoryFormsRepository>();
+
+		services.RemoveAll<ISubmissionRepository>();
+		services.AddSingleton<ISubmissionRepository, MemorySubmissionRepository>();
+	});
 }
 
 public sealed class MemorySubmissionRepository : ISubmissionRepository
 {
- private readonly ConcurrentDictionary<Guid,Submission> _submissions=[];
- public void Add(Submission submission)=>_submissions[submission.Id]=submission;
- public Task<Submission?> GetByIdAsync(Guid id,Guid tenant,CancellationToken ct)=>Task.FromResult(_submissions.TryGetValue(id,out var item)&&item.TenantId==tenant?item:null);
- public Task<IReadOnlyList<Submission>> ListByFormAsync(Guid formId,Guid tenant,CancellationToken ct)=>Task.FromResult<IReadOnlyList<Submission>>(_submissions.Values.Where(item=>item.FormId==formId&&item.TenantId==tenant).OrderBy(item=>item.CreatedAtUtc).ToList());
- public Task SaveChangesAsync(CancellationToken ct)=>Task.CompletedTask;
+	private readonly ConcurrentDictionary<Guid, Submission> _submissions = [];
+
+	public void Add(Submission submission)
+	{
+		_submissions[submission.Id] = submission;
+	}
+
+	public Task<Submission?> GetByIdAsync(Guid id, Guid tenant, CancellationToken ct)
+	{
+		var submission = _submissions.TryGetValue(id, out var item) && item.TenantId == tenant
+			? item
+			: null;
+
+		return Task.FromResult(submission);
+	}
+
+	public Task<IReadOnlyList<Submission>> ListByFormAsync(Guid formId, Guid tenant, CancellationToken ct)
+	{
+		var submissions = _submissions.Values
+			.Where(item => item.FormId == formId && item.TenantId == tenant)
+			.OrderBy(item => item.CreatedAtUtc)
+			.ToList();
+
+		return Task.FromResult<IReadOnlyList<Submission>>(submissions);
+	}
+
+	public Task SaveChangesAsync(CancellationToken ct)
+	{
+		return Task.CompletedTask;
+	}
 }
+
 public sealed class MemoryFormsRepository : IFormsRepository
 {
- private readonly ConcurrentDictionary<Guid,Form> _forms=[];
- public Task AddAsync(Form f,CancellationToken ct){_forms[f.Id]=f;return Task.CompletedTask;}
- public void AddVersion(FormVersion version) { }
- public Task<Form?> GetAsync(Guid id,Guid tenant,CancellationToken ct)=>Task.FromResult(_forms.TryGetValue(id,out var f)&&f.TenantId==tenant?f:null);
- public Task<IReadOnlyList<Form>> ListAsync(Guid tenant,CancellationToken ct)=>Task.FromResult<IReadOnlyList<Form>>(_forms.Values.Where(f=>f.TenantId==tenant).ToList());
- public Task SaveChangesAsync(CancellationToken ct)=>Task.CompletedTask;
+	private readonly ConcurrentDictionary<Guid, Form> _forms = [];
+
+	public Task AddAsync(Form form, CancellationToken ct)
+	{
+		_forms[form.Id] = form;
+		return Task.CompletedTask;
+	}
+
+	public void AddVersion(FormVersion version)
+	{
+	}
+
+	public Task<Form?> GetAsync(Guid id, Guid tenant, CancellationToken ct)
+	{
+		var form = _forms.TryGetValue(id, out var item) && item.TenantId == tenant
+			? item
+			: null;
+
+		return Task.FromResult(form);
+	}
+
+	public Task<IReadOnlyList<Form>> ListAsync(Guid tenant, CancellationToken ct)
+	{
+		var forms = _forms.Values
+			.Where(form => form.TenantId == tenant)
+			.ToList();
+
+		return Task.FromResult<IReadOnlyList<Form>>(forms);
+	}
+
+	public Task SaveChangesAsync(CancellationToken ct)
+	{
+		return Task.CompletedTask;
+	}
 }
 
 public sealed class ProductionTenantTests : IClassFixture<ProductionApiFactory>
 {
-    private readonly HttpClient _client;
+	private readonly HttpClient _client;
 
-    public ProductionTenantTests(ProductionApiFactory factory) => _client = factory.CreateClient();
+	public ProductionTenantTests(ProductionApiFactory factory)
+	{
+		_client = factory.CreateClient();
+	}
 
-    [Fact]
-    public async Task Header_tenant_is_not_resolved_outside_development()
-    {
-        _client.DefaultRequestHeaders.Add("X-Tenant-Id", Guid.NewGuid().ToString());
-        var response = await _client.GetAsync("/api/v1/forms", CancellationToken.None);
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
+	[Fact]
+	public async Task Header_tenant_is_not_resolved_outside_development()
+	{
+		_client.DefaultRequestHeaders.Add("X-Tenant-Id", Guid.NewGuid().ToString());
+		var response = await _client.GetAsync("/api/v1/forms", CancellationToken.None);
+		Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+	}
 }
 
 public sealed class ProductionApiFactory : WebApplicationFactory<Program>
 {
-    protected override void ConfigureWebHost(IWebHostBuilder builder) => builder
-        .UseEnvironment("Production")
-        .ConfigureServices(services =>
-        {
-            services.RemoveAll<FormDbContext>();
-            services.RemoveAll<DbContextOptions<FormDbContext>>();
-            services.RemoveAll<IFormsRepository>();
-            services.AddSingleton<IFormsRepository, MemoryFormsRepository>();
-        });
+	protected override void ConfigureWebHost(IWebHostBuilder builder) => builder
+		.UseEnvironment("Production")
+		.ConfigureServices(services =>
+		{
+			services.RemoveAll<FormDbContext>();
+			services.RemoveAll<DbContextOptions<FormDbContext>>();
+			services.RemoveAll<IFormsRepository>();
+			services.AddSingleton<IFormsRepository, MemoryFormsRepository>();
+		});
 }

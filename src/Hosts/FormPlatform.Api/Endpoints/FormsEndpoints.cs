@@ -11,15 +11,18 @@ internal static class FormsEndpoints
 	{
 		var forms = endpoints.MapTenantGroup("/api/v1/forms");
 
-		forms.MapPost("", async ([FromBody] CreateFormRequest request, FormsService service, CancellationToken cancellationToken) =>
+		forms.MapPost(pattern: "", async ([FromBody] CreateFormRequest request, FormsService service, CancellationToken cancellationToken) =>
 			ApiResultMapper.Map(await service.CreateAsync(request, cancellationToken),
 				form => Results.Created($"/api/v1/forms/{form.Id}", form)));
 
-		forms.MapGet("", async (FormsService service, CancellationToken cancellationToken) =>
+		forms.MapGet(pattern: "", async (FormsService service, CancellationToken cancellationToken) =>
 			ApiResultMapper.Map(await service.ListAsync(cancellationToken), Results.Ok));
 
 		forms.MapGet("/{formId:guid}", async (Guid formId, FormsService service, CancellationToken cancellationToken) =>
 			ApiResultMapper.Map(await service.GetAsync(formId, cancellationToken), Results.Ok));
+
+		forms.MapGet("/{formId:guid}/versions/{versionId:guid}", async (Guid formId, Guid versionId, FormsService service, CancellationToken cancellationToken) =>
+			ApiResultMapper.Map(await service.GetVersionAsync(formId, versionId, cancellationToken), Results.Ok));
 
 		forms.MapPost("/{formId:guid}/versions", async (Guid formId, [FromBody] CreateVersionRequest request, FormsService service, CancellationToken cancellationToken) =>
 			ApiResultMapper.Map(await service.CreateVersionAsync(formId, request.Schema, cancellationToken),
