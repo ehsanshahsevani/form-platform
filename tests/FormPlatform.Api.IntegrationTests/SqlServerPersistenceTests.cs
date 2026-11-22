@@ -59,8 +59,7 @@ public sealed class SqlServerPersistenceTests
             {
                 await context.Database.MigrateAsync();
                 var migrations = await context.Database.GetAppliedMigrationsAsync();
-                Assert.Contains(migrations, migration => migration.EndsWith("InitialForms", StringComparison.Ordinal));
-                Assert.Contains(migrations, migration => migration.EndsWith("TenantIntegrityAndConcurrency", StringComparison.Ordinal));
+                Assert.Single(migrations, migration => migration.EndsWith("InitialForms", StringComparison.Ordinal));
 
                 var formModel = context.Model.FindEntityType(typeof(Form));
                 var versionModel = context.Model.FindEntityType(typeof(FormVersion));

@@ -4,19 +4,16 @@ using FormPlatform.Modules.Forms.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-namespace FormPlatform.Modules.Forms.Infrastructure.Persistence.Migrations
+namespace FormPlatform.Modules.Forms.Infrastructure.Migrations
 {
     [DbContext(typeof(FormDbContext))]
-    [Migration("20261118074354_TenantIntegrityAndConcurrency")]
-    partial class TenantIntegrityAndConcurrency
+    partial class FormDbContextModelSnapshot : ModelSnapshot
     {
-        /// <inheritdoc />
-        protected override void BuildTargetModel(ModelBuilder modelBuilder)
+        protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
@@ -116,12 +113,41 @@ namespace FormPlatform.Modules.Forms.Infrastructure.Persistence.Migrations
                     b.HasIndex("FormId", "VersionNumber")
                         .IsUnique();
 
-                    b.HasIndex("TenantId", "FormId");
-
                     b.ToTable("FormVersions", null, t =>
                         {
                             t.HasCheckConstraint("CK_FormVersions_PublicationState", "([Status] = 0 AND [PublishedAtUtc] IS NULL) OR ([Status] IN (1, 2) AND [PublishedAtUtc] IS NOT NULL)");
                         });
+                });
+
+            modelBuilder.Entity("FormPlatform.Modules.Forms.Domain.Submission", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DataJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("FormId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("FormVersionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "FormId", "CreatedAtUtc");
+
+                    b.HasIndex("TenantId", "FormId", "FormVersionId");
+
+                    b.ToTable("Submissions", (string)null);
                 });
 
             modelBuilder.Entity("FormPlatform.Modules.Forms.Domain.FormVersion", b =>
@@ -131,6 +157,23 @@ namespace FormPlatform.Modules.Forms.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TenantId", "FormId")
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FormPlatform.Modules.Forms.Domain.Submission", b =>
+                {
+                    b.HasOne("FormPlatform.Modules.Forms.Domain.Form", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "FormId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("FormPlatform.Modules.Forms.Domain.FormVersion", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "FormId", "FormVersionId")
+                        .HasPrincipalKey("TenantId", "FormId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });
 

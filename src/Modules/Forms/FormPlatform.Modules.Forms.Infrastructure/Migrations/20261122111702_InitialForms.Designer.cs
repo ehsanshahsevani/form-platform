@@ -4,16 +4,19 @@ using FormPlatform.Modules.Forms.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-namespace FormPlatform.Modules.Forms.Infrastructure.Persistence.Migrations
+namespace FormPlatform.Modules.Forms.Infrastructure.Migrations
 {
     [DbContext(typeof(FormDbContext))]
-    partial class FormDbContextModelSnapshot : ModelSnapshot
+    [Migration("20261122111702_InitialForms")]
+    partial class InitialForms
     {
-        protected override void BuildModel(ModelBuilder modelBuilder)
+        /// <inheritdoc />
+        protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
@@ -147,7 +150,7 @@ namespace FormPlatform.Modules.Forms.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("TenantId", "FormId", "FormVersionId");
 
-                    b.ToTable("Submissions", "submissions");
+                    b.ToTable("Submissions", (string)null);
                 });
 
             modelBuilder.Entity("FormPlatform.Modules.Forms.Domain.FormVersion", b =>

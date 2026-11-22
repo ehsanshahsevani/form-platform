@@ -8,7 +8,7 @@ internal sealed class SubmissionConfiguration : IEntityTypeConfiguration<Submiss
 {
 	public void Configure(EntityTypeBuilder<Submission> builder)
 	{
-		builder.ToTable("Submissions", "submissions");
+		builder.ToTable("Submissions");
 		builder.HasKey(submission => submission.Id);
 		builder.Property(submission => submission.DataJson).HasColumnType("nvarchar(max)").IsRequired();
 		builder.HasIndex(submission => new { submission.TenantId, submission.FormId, submission.CreatedAtUtc });
