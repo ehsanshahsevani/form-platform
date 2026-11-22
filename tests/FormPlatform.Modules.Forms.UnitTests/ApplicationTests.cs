@@ -46,10 +46,37 @@ public sealed class ApplicationTests
 
     private sealed class TestTenantContext : ITenantContext
     {
-        public Guid TenantId => Guid.Empty;
-        public Guid? UserId => null;
-        public bool IsResolved => false;
-        public TenantResolutionSource Source => TenantResolutionSource.None;
+        public Guid TenantId
+        {
+            get
+            {
+                return Guid.Empty;
+            }
+        }
+
+        public Guid? UserId
+        {
+            get
+            {
+                return null;
+            }
+        }
+
+        public bool IsResolved
+        {
+            get
+            {
+                return false;
+            }
+        }
+
+        public TenantResolutionSource Source
+        {
+            get
+            {
+                return TenantResolutionSource.None;
+            }
+        }
     }
 
     private sealed class InMemoryRepository : IFormsRepository
@@ -61,9 +88,27 @@ public sealed class ApplicationTests
             Forms.Add(form);
             return Task.CompletedTask;
         }
-        public Task<Form?> GetAsync(Guid id, Guid tenantId, CancellationToken cancellationToken) => Task.FromResult(Forms.SingleOrDefault(form => form.Id == id && form.TenantId == tenantId));
-        public Task<IReadOnlyList<Form>> ListAsync(Guid tenantId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<Form>>(Forms.Where(form => form.TenantId == tenantId).ToList());
-        public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<Form?> GetAsync(Guid id, Guid tenantId, CancellationToken cancellationToken)
+        {
+            var form = Forms
+                .Where(item => item.Id == id)
+                .Where(item => item.TenantId == tenantId)
+                .SingleOrDefault();
+            return Task.FromResult(form);
+        }
+
+        public Task<IReadOnlyList<Form>> ListAsync(Guid tenantId, CancellationToken cancellationToken)
+        {
+            var forms = Forms
+                .Where(form => form.TenantId == tenantId)
+                .ToList();
+            return Task.FromResult<IReadOnlyList<Form>>(forms);
+        }
+
+        public Task SaveChangesAsync(CancellationToken cancellationToken)
+        {
+            return Task.CompletedTask;
+        }
     }
 
     private static IFormSchemaValidator CreateSchemaValidator()

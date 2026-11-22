@@ -15,7 +15,7 @@ public sealed class SqlServerFactAttribute : FactAttribute
     {
         if (string.IsNullOrWhiteSpace(SqlServerTestConnection.GetConnectionString()))
         {
-            if (!string.Equals(Environment.GetEnvironmentVariable("CI"), "true", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(Environment.GetEnvironmentVariable("CI"), "true", StringComparison.OrdinalIgnoreCase) == false)
             {
                 Skip = "Set FORM_PLATFORM_SQL_CONNECTION or FORMPLATFORM_SQLSERVER to a dedicated SQL Server connection string to run relational persistence tests.";
             }
@@ -25,9 +25,12 @@ public sealed class SqlServerFactAttribute : FactAttribute
 
 internal static class SqlServerTestConnection
 {
-    public static string? GetConnectionString() =>
-        Environment.GetEnvironmentVariable("FORM_PLATFORM_SQL_CONNECTION") ??
-        Environment.GetEnvironmentVariable("FORMPLATFORM_SQLSERVER");
+    public static string? GetConnectionString()
+    {
+        var connectionString = Environment.GetEnvironmentVariable("FORM_PLATFORM_SQL_CONNECTION") ??
+            Environment.GetEnvironmentVariable("FORMPLATFORM_SQLSERVER");
+        return connectionString;
+    }
 }
 
 public sealed class SqlServerPersistenceTests
@@ -38,7 +41,7 @@ public sealed class SqlServerPersistenceTests
     public async Task Sql_server_migrations_constraints_filters_and_concurrency_work()
     {
         var serverConnection = SqlServerTestConnection.GetConnectionString();
-        Assert.True(!string.IsNullOrWhiteSpace(serverConnection),
+        Assert.False(string.IsNullOrWhiteSpace(serverConnection),
             "FORM_PLATFORM_SQL_CONNECTION or FORMPLATFORM_SQLSERVER is required in CI; configure the SQL Server service connection string.");
         var databaseName = $"FormPlatformHardening_{Guid.NewGuid():N}";
         var connection = new SqlConnectionStringBuilder(serverConnection!)
@@ -136,11 +139,17 @@ public sealed class SqlServerPersistenceTests
 
             await using (var duplicateVersionContext = CreateContext(connection, tenantA))
             {
-                var formId = (await duplicateVersionContext.Forms.SingleAsync()).Id;
-                await Assert.ThrowsAsync<SqlException>(() => duplicateVersionContext.Database.ExecuteSqlInterpolatedAsync($"""
-                    INSERT INTO [FormVersions] ([Id], [FormId], [TenantId], [VersionNumber], [SchemaVersion], [Status], [Schema], [CreatedAtUtc], [PublishedAtUtc])
-                    VALUES ({Guid.NewGuid()}, {formId}, {tenantA}, {1}, {1}, {0}, {"{\"metadata\":{},\"fields\":[]}"}, {now}, {null})
-                    """));
+                var form = await duplicateVersionContext.Forms.SingleAsync();
+                var firstVersion = form.CreateDraftVersion(now);
+                var secondVersion = form.CreateDraftVersion(now.AddSeconds(1));
+                duplicateVersionContext.Versions.Add(firstVersion);
+                duplicateVersionContext.Versions.Add(secondVersion);
+                duplicateVersionContext.Entry(secondVersion)
+                    .Property(version => version.VersionNumber)
+                    .CurrentValue = firstVersion.VersionNumber;
+
+                await Assert.ThrowsAsync<DbUpdateException>(
+                    () => duplicateVersionContext.SaveChangesAsync());
             }
 
             await AssertDatabaseConstraintViolation(connection, tenantA, async context =>
@@ -215,8 +224,33 @@ public sealed class SqlServerPersistenceTests
     private sealed class TestTenantContext(Guid tenantId) : ITenantContext
     {
         public Guid TenantId { get; } = tenantId;
-        public Guid? UserId => Guid.NewGuid();
-        public bool IsResolved => TenantId != Guid.Empty;
-        public TenantResolutionSource Source => IsResolved ? TenantResolutionSource.AuthenticatedClaim : TenantResolutionSource.None;
+        public Guid? UserId
+        {
+            get
+            {
+                return Guid.NewGuid();
+            }
+        }
+
+        public bool IsResolved
+        {
+            get
+            {
+                return TenantId != Guid.Empty;
+            }
+        }
+
+        public TenantResolutionSource Source
+        {
+            get
+            {
+                if (IsResolved)
+                {
+                    return TenantResolutionSource.AuthenticatedClaim;
+                }
+
+                return TenantResolutionSource.None;
+            }
+        }
     }
 }

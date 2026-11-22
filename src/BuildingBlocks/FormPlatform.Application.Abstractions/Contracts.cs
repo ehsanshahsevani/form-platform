@@ -17,8 +17,15 @@ public class Result
 
 	public bool IsSuccess { get; }
 	public Error? Error { get; }
-	public static Result Success() => new(true, null);
-	public static Result Failure(Error error) => new(false, ValidateError(error));
+	public static Result Success()
+	{
+		return new Result(true, null);
+	}
+
+	public static Result Failure(Error error)
+	{
+		return new Result(false, ValidateError(error));
+	}
 
 	protected static Error ValidateError(Error error)
 	{
@@ -53,7 +60,7 @@ public sealed class Result<T> : Result
 	{
 		get
 		{
-			if (!IsSuccess)
+			if (IsSuccess == false)
 			{
 				throw new InvalidOperationException("A failed result has no value.");
 			}
@@ -61,9 +68,13 @@ public sealed class Result<T> : Result
 			return _value is not null ? _value : throw new InvalidOperationException("A successful result has no value.");
 		}
 	}
-	public static Result<T> Success(T value) => new(value);
-	public new static Result<T> Failure(Error error) => new(error);
+	public static Result<T> Success(T value)
+	{
+		return new Result<T>(value);
+	}
+
+	public new static Result<T> Failure(Error error)
+	{
+		return new Result<T>(error);
+	}
 }
-public interface ICurrentUser { Guid UserId { get; } }
-public interface IClock { DateTime UtcNow { get; } }
-public sealed class SystemClock : IClock { public DateTime UtcNow => DateTime.UtcNow; }

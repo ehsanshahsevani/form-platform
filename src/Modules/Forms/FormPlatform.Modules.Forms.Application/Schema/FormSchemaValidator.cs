@@ -16,9 +16,15 @@ public sealed class FormSchemaValidator(
     FormSchemaSerializer serializer,
     LegacySchemaMigrator legacyMigrator) : IFormSchemaValidator
 {
-    public SchemaValidationResult ValidateDraft(string? json) => Validate(json, requireFields: false);
+    public SchemaValidationResult ValidateDraft(string? json)
+    {
+        return Validate(json, requireFields: false);
+    }
 
-    public SchemaValidationResult ValidateForPublish(string? json) => Validate(json, requireFields: true);
+    public SchemaValidationResult ValidateForPublish(string? json)
+    {
+        return Validate(json, requireFields: true);
+    }
 
     private SchemaValidationResult Validate(string? json, bool requireFields)
     {
@@ -27,7 +33,7 @@ public sealed class FormSchemaValidator(
             return new(null, [new("schema.size.invalid", "$", "The schema is empty or exceeds the allowed size.")]);
         }
 
-        if (!SchemaDocument.TryGetVersion(json, out var version))
+        if (SchemaDocument.TryGetVersion(json, out var version) == false)
         {
             try
             {
@@ -75,7 +81,7 @@ public sealed class FormSchemaValidator(
         for (var pageIndex = 0; pageIndex < schema.Pages.Count; pageIndex++)
         {
             var page = schema.Pages[pageIndex];
-            if (!pageIds.Add(page.Id))
+            if (pageIds.Add(page.Id) == false)
             {
                 errors.Add(new("schema.page.id.duplicate", $"pages[{pageIndex}].id", "Page IDs must be unique within a schema."));
             }
@@ -84,7 +90,7 @@ public sealed class FormSchemaValidator(
             {
                 var section = page.Sections[sectionIndex];
                 var sectionPath = $"pages[{pageIndex}].sections[{sectionIndex}]";
-                if (!sectionIds.Add(section.Id))
+                if (sectionIds.Add(section.Id) == false)
                 {
                     errors.Add(new("schema.section.id.duplicate", $"{sectionPath}.id", "Section IDs must be unique within a schema."));
                 }
@@ -94,17 +100,17 @@ public sealed class FormSchemaValidator(
                     fieldCount++;
                     var field = section.Fields[fieldIndex];
                     var fieldPath = $"{sectionPath}.fields[{fieldIndex}]";
-                    if (!fieldIds.Add(field.Id))
+                    if (fieldIds.Add(field.Id) == false)
                     {
                         errors.Add(new("field.id.duplicate", $"{fieldPath}.id", "Field IDs must be unique within a schema."));
                     }
 
-                    if (!fieldNames.Add(field.Name))
+                    if (fieldNames.Add(field.Name) == false)
                     {
                         errors.Add(new("field.name.duplicate", $"{fieldPath}.name", "Field names must be unique within a schema."));
                     }
 
-                    if (!registry.TryGet(field.Type, out var definition) || definition is null)
+                    if (registry.TryGet(field.Type, out var definition) == false || definition is null)
                     {
                         errors.Add(new("field.type.unknown", $"{fieldPath}.type", "The field type is not supported."));
                         continue;

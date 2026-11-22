@@ -8,12 +8,24 @@ public sealed record SchemaValidationIssue(string Code, string Path, string Mess
 
 public sealed record SchemaValidationResult(FormSchema? Schema, IReadOnlyList<SchemaValidationIssue> Errors)
 {
-    public bool IsValid => Schema is not null && Errors.Count == 0;
+    public bool IsValid
+    {
+        get
+        {
+            return Schema is not null && Errors.Count == 0;
+        }
+    }
 }
 
 public sealed record SchemaDeserializationResult(FormSchema? Schema, IReadOnlyList<SchemaValidationIssue> Errors)
 {
-    public bool IsValid => Schema is not null && Errors.Count == 0;
+    public bool IsValid
+    {
+        get
+        {
+            return Schema is not null && Errors.Count == 0;
+        }
+    }
 }
 
 public sealed class FormSchemaSerializer
@@ -89,7 +101,9 @@ public sealed class FormSchemaSerializer
             }
 
             CheckProperties(root, SchemaProperties, "$", errors);
-            if (!root.TryGetProperty("schemaVersion", out var version) || version.ValueKind != JsonValueKind.Number || !version.TryGetInt32(out var schemaVersion))
+            if (root.TryGetProperty("schemaVersion", out var version) == false ||
+                version.ValueKind != JsonValueKind.Number ||
+                version.TryGetInt32(out var schemaVersion) == false)
             {
                 errors.Add(Issue("schema.version.required", "schemaVersion", "A supported schemaVersion is required."));
             }
@@ -98,7 +112,7 @@ public sealed class FormSchemaSerializer
                 errors.Add(Issue("schema.version.unsupported", "schemaVersion", "Only schema version 2 has a structured schema contract."));
             }
 
-            if (!root.TryGetProperty("metadata", out var metadata) || metadata.ValueKind != JsonValueKind.Object)
+            if (root.TryGetProperty("metadata", out var metadata) == false || metadata.ValueKind != JsonValueKind.Object)
             {
                 errors.Add(Issue("schema.metadata.invalid", "metadata", "Metadata must be an object."));
             }
@@ -109,7 +123,7 @@ public sealed class FormSchemaSerializer
                 ValidateOptionalString(metadata, "description", "metadata.description", errors);
             }
 
-            if (!root.TryGetProperty("pages", out var pages) || pages.ValueKind != JsonValueKind.Array)
+            if (root.TryGetProperty("pages", out var pages) == false || pages.ValueKind != JsonValueKind.Array)
             {
                 errors.Add(Issue("schema.pages.invalid", "pages", "Pages must be an array."));
             }
@@ -153,7 +167,7 @@ public sealed class FormSchemaSerializer
             CheckProperties(page, PageProperties, pagePath, errors);
             ValidateRequiredString(page, "id", $"{pagePath}.id", errors);
             ValidateRequiredString(page, "title", $"{pagePath}.title", errors);
-            if (!page.TryGetProperty("sections", out var sections) || sections.ValueKind != JsonValueKind.Array)
+            if (page.TryGetProperty("sections", out var sections) == false || sections.ValueKind != JsonValueKind.Array)
             {
                 errors.Add(Issue("schema.sections.invalid", $"{pagePath}.sections", "Sections must be an array."));
                 pageIndex++;
@@ -174,7 +188,7 @@ public sealed class FormSchemaSerializer
                 CheckProperties(section, SectionProperties, sectionPath, errors);
                 ValidateRequiredString(section, "id", $"{sectionPath}.id", errors);
                 ValidateRequiredString(section, "title", $"{sectionPath}.title", errors);
-                if (!section.TryGetProperty("fields", out var fields) || fields.ValueKind != JsonValueKind.Array)
+                if (section.TryGetProperty("fields", out var fields) == false || fields.ValueKind != JsonValueKind.Array)
                 {
                     errors.Add(Issue("schema.fields.invalid", $"{sectionPath}.fields", "Fields must be an array."));
                 }
@@ -208,13 +222,15 @@ public sealed class FormSchemaSerializer
             ValidateRequiredString(field, "type", $"{fieldPath}.type", errors);
             ValidateRequiredString(field, "name", $"{fieldPath}.name", errors);
             ValidateRequiredString(field, "label", $"{fieldPath}.label", errors);
-            if (!field.TryGetProperty("configVersion", out var configVersion) ||
-                configVersion.ValueKind != JsonValueKind.Number || !configVersion.TryGetInt32(out var version) || version <= 0)
+            if (field.TryGetProperty("configVersion", out var configVersion) == false ||
+                configVersion.ValueKind != JsonValueKind.Number ||
+                configVersion.TryGetInt32(out var version) == false ||
+                version <= 0)
             {
                 errors.Add(Issue("field.config.version.invalid", $"{fieldPath}.configVersion", "configVersion must be a positive integer."));
             }
 
-            if (!field.TryGetProperty("config", out var config) || config.ValueKind != JsonValueKind.Object)
+            if (field.TryGetProperty("config", out var config) == false || config.ValueKind != JsonValueKind.Object)
             {
                 errors.Add(Issue("field.config.invalid", $"{fieldPath}.config", "Field config must be an object."));
             }
@@ -225,7 +241,9 @@ public sealed class FormSchemaSerializer
 
     private static void ValidateRequiredString(JsonElement parent, string property, string path, List<SchemaValidationIssue> errors)
     {
-        if (!parent.TryGetProperty(property, out var value) || value.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(value.GetString()))
+        if (parent.TryGetProperty(property, out var value) == false ||
+            value.ValueKind != JsonValueKind.String ||
+            string.IsNullOrWhiteSpace(value.GetString()))
         {
             errors.Add(Issue("schema.property.required", path, $"{property} must be a non-empty string."));
         }
@@ -244,20 +262,27 @@ public sealed class FormSchemaSerializer
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var property in element.EnumerateObject())
         {
-            if (!seen.Add(property.Name))
+            if (seen.Add(property.Name) == false)
             {
                 errors.Add(Issue("schema.property.duplicate", path == "$" ? property.Name : $"{path}.{property.Name}", "The schema contains a duplicate property."));
             }
 
-            if (!allowed.Contains(property.Name))
+            if (allowed.Contains(property.Name) == false)
             {
                 errors.Add(Issue("schema.property.unknown", path == "$" ? property.Name : $"{path}.{property.Name}", "The schema contains an unsupported property."));
             }
         }
     }
 
-    private static SchemaDeserializationResult Invalid(string code, string path, string message) => new(null, [Issue(code, path, message)]);
-    private static SchemaValidationIssue Issue(string code, string path, string message) => new(code, path, message);
+    private static SchemaDeserializationResult Invalid(string code, string path, string message)
+    {
+        return new SchemaDeserializationResult(null, [Issue(code, path, message)]);
+    }
+
+    private static SchemaValidationIssue Issue(string code, string path, string message)
+    {
+        return new SchemaValidationIssue(code, path, message);
+    }
 
     private static JsonElement Canonicalize(JsonElement element)
     {

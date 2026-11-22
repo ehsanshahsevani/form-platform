@@ -16,21 +16,40 @@ internal static class ApiResultMapper
             return Results.Problem(statusCode: StatusCodes.Status500InternalServerError, title: "An unexpected error occurred.");
         }
 
-        var statusCode = error.Code switch
+        var statusCode = StatusCodes.Status500InternalServerError;
+        switch (error.Code)
         {
-            "Forms.NotFound" or "Submissions.NotFound" => StatusCodes.Status404NotFound,
-            "Forms.InvalidTransition" or "Forms.ConcurrencyConflict" or "Forms.Conflict" or "Submissions.VersionNotPublished" => StatusCodes.Status409Conflict,
-            "Tenant.Required" or "Forms.Invalid" or "Forms.InvalidSchema" or "Submissions.InvalidData" => StatusCodes.Status400BadRequest,
-            _ => StatusCodes.Status500InternalServerError
-        };
+            case "Forms.NotFound":
+            case "Submissions.NotFound":
+                statusCode = StatusCodes.Status404NotFound;
+                break;
+            case "Forms.InvalidTransition":
+            case "Forms.ConcurrencyConflict":
+            case "Forms.Conflict":
+            case "Submissions.VersionNotPublished":
+                statusCode = StatusCodes.Status409Conflict;
+                break;
+            case "Tenant.Required":
+            case "Forms.Invalid":
+            case "Forms.InvalidSchema":
+            case "Submissions.InvalidData":
+                statusCode = StatusCodes.Status400BadRequest;
+                break;
+        }
 
-        var title = statusCode switch
+        var title = "An unexpected error occurred.";
+        switch (statusCode)
         {
-            StatusCodes.Status400BadRequest => "The request is invalid.",
-            StatusCodes.Status404NotFound => "The requested resource was not found.",
-            StatusCodes.Status409Conflict => "The request conflicts with the current resource state.",
-            _ => "An unexpected error occurred."
-        };
+            case StatusCodes.Status400BadRequest:
+                title = "The request is invalid.";
+                break;
+            case StatusCodes.Status404NotFound:
+                title = "The requested resource was not found.";
+                break;
+            case StatusCodes.Status409Conflict:
+                title = "The request conflicts with the current resource state.";
+                break;
+        }
 
         var extensions = new Dictionary<string, object?>();
         if (error.Details is { Count: > 0 })

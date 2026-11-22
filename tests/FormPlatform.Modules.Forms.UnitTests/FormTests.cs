@@ -15,10 +15,16 @@ public sealed class FormTests
 	}
 
 	[Fact]
-	public void Rejects_missing_tenant() => Assert.Throws<ArgumentException>(() => Form.Create(Guid.Empty, "x", "X", null, FormStatus.Draft, Now));
+	public void Rejects_missing_tenant()
+	{
+		Assert.Throws<ArgumentException>(() => Form.Create(Guid.Empty, "x", "X", null, FormStatus.Draft, Now));
+	}
 
 	[Fact]
-	public void Rejects_empty_code() => Assert.Throws<ArgumentException>(() => Form.Create(Guid.NewGuid(), " ", "X", null, FormStatus.Draft, Now));
+	public void Rejects_empty_code()
+	{
+		Assert.Throws<ArgumentException>(() => Form.Create(Guid.NewGuid(), " ", "X", null, FormStatus.Draft, Now));
+	}
 
 	[Fact]
 	public void Creates_sequential_draft_versions()
@@ -83,7 +89,10 @@ public sealed class FormTests
 	[InlineData("{\"metadata\":{},\"fields\":[{\"id\":\"id\",\"type\":\"text\",\"name\":\"Name\",\"config\":null}]}")]
 	[InlineData("{\"metadata\":{},\"fields\":[{\"id\":\"id\",\"type\":\"text\",\"name\":\"Name\",\"config\":[]}]}")]
 	[InlineData("{\"metadata\":{},\"fields\":[{\"id\":\"id\",\"type\":\"text\",\"name\":\"Name\",\"config\":{}},{\"id\":\"id\",\"type\":\"text\",\"name\":\"Other\",\"config\":{}}]}")]
-	public void Rejects_invalid_schema(string schema) => Assert.False(SchemaDocument.IsValid(schema));
+	public void Rejects_invalid_schema(string schema)
+	{
+		Assert.False(SchemaDocument.IsValid(schema));
+	}
 
 	[Fact]
 	public void Accepts_empty_and_populated_schema()
@@ -95,5 +104,8 @@ public sealed class FormTests
 
 	private const string ValidSchema = "{\"metadata\":{},\"fields\":[{\"id\":\"name\",\"type\":\"text\",\"name\":\"Name\",\"configuration\":{}}]}";
 
-	private static Form CreateForm() => Form.Create(Guid.NewGuid(), "contact", "Contact", null, FormStatus.Draft, Now);
+	private static Form CreateForm()
+	{
+		return Form.Create(Guid.NewGuid(), "contact", "Contact", null, FormStatus.Draft, Now);
+	}
 }

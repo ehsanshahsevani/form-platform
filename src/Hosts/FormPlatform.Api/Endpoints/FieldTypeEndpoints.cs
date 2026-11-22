@@ -6,7 +6,12 @@ internal static class FieldTypeEndpoints
 {
     public static IEndpointRouteBuilder MapFieldTypeEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/api/v1/field-types", (FieldTypeCatalog catalog) => Results.Ok(catalog.GetAll()));
+        endpoints.MapGet("/api/v1/field-types", GetFieldTypes);
         return endpoints;
+    }
+
+    private static IResult GetFieldTypes(FieldTypeCatalog catalog)
+    {
+        return Results.Ok(catalog.GetAll());
     }
 }

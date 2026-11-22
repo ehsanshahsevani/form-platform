@@ -18,7 +18,7 @@ app.UseTenantResolution();
 app.UseSwagger();
 app.UseSwaggerUI();
 
-app.MapGet("/health", () => Results.Ok(new { status = "healthy" }));
+app.MapGet("/health", HealthEndpoint.GetHealth);
 app.MapFormsEndpoints();
 app.MapRuntimeEndpoints();
 app.MapFieldTypeEndpoints();

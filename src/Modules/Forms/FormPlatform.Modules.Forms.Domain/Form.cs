@@ -44,7 +44,13 @@ public sealed class Form : AggregateRoot<Guid>
 	public FormStatus Status { get; private set; }
 	public DateTime CreatedAtUtc { get; private set; }
 	public DateTime UpdatedAtUtc { get; private set; }
-	public IReadOnlyCollection<FormVersion> Versions => _versions.AsReadOnly();
+	public IReadOnlyCollection<FormVersion> Versions
+	{
+		get
+		{
+			return _versions.AsReadOnly();
+		}
+	}
 
 	public static Form Create(Guid tenantId, string? code, string? name, string? description, FormStatus status, DateTime now)
 	{
@@ -108,7 +114,10 @@ public sealed class FormVersion : Entity<Guid>
 	public DateTime CreatedAtUtc { get; private set; }
 	public DateTime? PublishedAtUtc { get; private set; }
 
-	internal static FormVersion Create(Guid formId, Guid tenantId, int number, DateTime now) => new(Guid.NewGuid(), formId, tenantId, number, now);
+	internal static FormVersion Create(Guid formId, Guid tenantId, int number, DateTime now)
+	{
+		return new FormVersion(Guid.NewGuid(), formId, tenantId, number, now);
+	}
 
 	public void UpdateSchema(string schema)
 	{
@@ -117,7 +126,7 @@ public sealed class FormVersion : Entity<Guid>
 			throw new InvalidOperationException("Only draft versions can be modified.");
 		}
 
-		if (!SchemaDocument.IsValid(schema))
+		if (SchemaDocument.IsValid(schema) == false)
 		{
 			throw new ArgumentException("The schema is invalid.", nameof(schema));
 		}
@@ -135,7 +144,7 @@ public sealed class FormVersion : Entity<Guid>
 			throw new InvalidOperationException("Only draft versions can be published.");
 		}
 
-		if (!SchemaDocument.IsValid(Schema))
+		if (SchemaDocument.IsValid(Schema) == false)
 		{
 			throw new InvalidOperationException("The schema is invalid.");
 		}

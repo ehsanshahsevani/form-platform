@@ -13,7 +13,13 @@ public sealed class FormSchemaTests
 	private readonly LegacySchemaMigrator _migrator = new();
 	private readonly IFieldTypeRegistry _registry = new FieldTypeRegistry(
 		[new TextFieldTypeDefinition(), new NumberFieldTypeDefinition()]);
-	private IFormSchemaValidator Validator => new FormSchemaValidator(_registry, _serializer, _migrator);
+	private IFormSchemaValidator Validator
+	{
+		get
+		{
+			return new FormSchemaValidator(_registry, _serializer, _migrator);
+		}
+	}
 
 	[Fact]
 	public void Structured_schema_deserializes_and_round_trips_deterministically()

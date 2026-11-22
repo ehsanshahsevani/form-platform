@@ -3,7 +3,6 @@ using FormPlatform.Modules.Forms.Application;
 using FormPlatform.Modules.Forms.Domain;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace FormPlatform.Modules.Forms.Infrastructure;
 
@@ -18,8 +17,10 @@ public sealed class EfFormsRepository(FormDbContext db, ITenantContext tenant) :
 	public void AddVersion(FormVersion version)
 	{
 		EnsureTenantOwns(version.TenantId);
-		var parentIsTracked = db.Forms.Local.Any(form =>
-			form.Id == version.FormId && form.TenantId == version.TenantId);
+		var parentIsTracked = db.Forms.Local
+			.Where(form => form.Id == version.FormId)
+			.Where(form => form.TenantId == version.TenantId)
+			.Any();
 
 		if (parentIsTracked == false)
 		{

@@ -35,9 +35,15 @@ public sealed class FormDbContext(DbContextOptions<FormDbContext> options, ITena
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
 		modelBuilder.ApplyConfigurationsFromAssembly(typeof(FormDbContext).Assembly);
-		modelBuilder.Entity<Form>().HasQueryFilter(form => tenant.IsResolved && form.TenantId == tenant.TenantId);
-		modelBuilder.Entity<FormVersion>().HasQueryFilter(version => tenant.IsResolved && version.TenantId == tenant.TenantId);
-		modelBuilder.Entity<Submission>().HasQueryFilter(submission => tenant.IsResolved && submission.TenantId == tenant.TenantId);
+		modelBuilder.Entity<Form>()
+			.HasQueryFilter("ResolvedTenantContext", form => tenant.IsResolved)
+			.HasQueryFilter("TenantScope", form => form.TenantId == tenant.TenantId);
+		modelBuilder.Entity<FormVersion>()
+			.HasQueryFilter("ResolvedTenantContext", version => tenant.IsResolved)
+			.HasQueryFilter("TenantScope", version => version.TenantId == tenant.TenantId);
+		modelBuilder.Entity<Submission>()
+			.HasQueryFilter("ResolvedTenantContext", submission => tenant.IsResolved)
+			.HasQueryFilter("TenantScope", submission => submission.TenantId == tenant.TenantId);
 	}
 
 	public override int SaveChanges(bool acceptAllChangesOnSuccess)
@@ -86,7 +92,7 @@ public sealed class FormDbContext(DbContextOptions<FormDbContext> options, ITena
 			if (immutablePropertiesChanged ||
 				(originalStatus != FormVersionStatus.Draft && HasChanged(entry, version => version.Schema)) ||
 				(originalStatus != FormVersionStatus.Draft && HasChanged(entry, version => version.PublishedAtUtc)) ||
-				(originalStatus != FormVersionStatus.Draft && currentStatus != originalStatus && !allowedRetirement) ||
+				(originalStatus != FormVersionStatus.Draft && currentStatus != originalStatus && allowedRetirement == false) ||
 				(originalStatus == FormVersionStatus.Draft && currentStatus == FormVersionStatus.Retired))
 			{
 				throw new InvalidOperationException("Persisted versions can only change while draft, and published versions may only be retired.");

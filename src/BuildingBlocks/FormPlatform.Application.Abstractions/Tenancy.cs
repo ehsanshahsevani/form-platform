@@ -40,7 +40,10 @@ public sealed record TenantMembershipResult
 	public TenantResolutionFailureReason? FailureReason { get; }
 	public string? Description { get; }
 
-	public static TenantMembershipResult Member() => new(true, null, null);
+	public static TenantMembershipResult Member()
+	{
+		return new TenantMembershipResult(true, null, null);
+	}
 
 	public static TenantMembershipResult Failure(TenantResolutionFailureReason reason, string description)
 	{
@@ -69,8 +72,16 @@ public sealed record TenantResolutionResult
 
 	public static TenantResolutionResult Success(Guid tenantId, Guid? userId, TenantResolutionSource source)
 	{
-		if (tenantId == Guid.Empty) throw new ArgumentException("Tenant ID must be non-empty.", nameof(tenantId));
-		if (source == TenantResolutionSource.None) throw new ArgumentException("A successful result requires a source.", nameof(source));
+        if (tenantId == Guid.Empty)
+        {
+            throw new ArgumentException("Tenant ID must be non-empty.", nameof(tenantId));
+        }
+
+        if (source == TenantResolutionSource.None)
+        {
+            throw new ArgumentException("A successful result requires a source.", nameof(source));
+        }
+
 		return new(true, tenantId, userId, source, null);
 	}
 

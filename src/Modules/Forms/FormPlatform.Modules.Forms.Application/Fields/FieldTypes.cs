@@ -39,7 +39,7 @@ public sealed class FieldTypeRegistry : IFieldTypeRegistry
                 throw new ArgumentException("Field type codes and configuration versions must be valid.", nameof(definitions));
             }
 
-            if (!map.TryAdd(definition.Code, definition))
+            if (map.TryAdd(definition.Code, definition) == false)
             {
                 throw new ArgumentException($"Field type '{definition.Code}' is registered more than once.", nameof(definitions));
             }
@@ -48,9 +48,17 @@ public sealed class FieldTypeRegistry : IFieldTypeRegistry
         _definitions = map;
     }
 
-    public bool TryGet(string fieldType, out IFieldTypeDefinition? definition) => _definitions.TryGetValue(fieldType, out definition);
+    public bool TryGet(string fieldType, out IFieldTypeDefinition? definition)
+    {
+        return _definitions.TryGetValue(fieldType, out definition);
+    }
 
-    public IReadOnlyCollection<IFieldTypeDefinition> GetAll() => _definitions.Values.OrderBy(item => item.Code, StringComparer.Ordinal).ToArray();
+    public IReadOnlyCollection<IFieldTypeDefinition> GetAll()
+    {
+        return _definitions.Values
+            .OrderBy(item => item.Code, StringComparer.Ordinal)
+            .ToArray();
+    }
 }
 
 public sealed class TextFieldTypeDefinition : IFieldTypeDefinition
@@ -63,11 +71,45 @@ public sealed class TextFieldTypeDefinition : IFieldTypeDefinition
         new("maxLength", "integer", false)
     ];
 
-    public string Code => "standard.text";
-    public int ConfigVersion => 1;
-    public FieldDataType DataType => FieldDataType.String;
-    public IReadOnlyList<FieldConfigurationProperty> ConfigurationProperties => Properties;
-    public JsonElement DefaultConfiguration => Defaults;
+    public string Code
+    {
+        get
+        {
+            return "standard.text";
+        }
+    }
+
+    public int ConfigVersion
+    {
+        get
+        {
+            return 1;
+        }
+    }
+
+    public FieldDataType DataType
+    {
+        get
+        {
+            return FieldDataType.String;
+        }
+    }
+
+    public IReadOnlyList<FieldConfigurationProperty> ConfigurationProperties
+    {
+        get
+        {
+            return Properties;
+        }
+    }
+
+    public JsonElement DefaultConfiguration
+    {
+        get
+        {
+            return Defaults;
+        }
+    }
 
     public IReadOnlyList<FieldTypeConfigurationError> ValidateConfiguration(JsonElement configuration)
     {
@@ -89,7 +131,10 @@ public sealed class TextFieldTypeDefinition : IFieldTypeDefinition
         return errors;
     }
 
-    internal static FieldTypeConfigurationError Error(string code, string path, string message) => new(code, path, message);
+    internal static FieldTypeConfigurationError Error(string code, string path, string message)
+    {
+        return new FieldTypeConfigurationError(code, path, message);
+    }
 
     internal static JsonElement ParseElement(string json)
     {
@@ -102,12 +147,12 @@ public sealed class TextFieldTypeDefinition : IFieldTypeDefinition
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var property in configuration.EnumerateObject())
         {
-            if (!seen.Add(property.Name))
+            if (seen.Add(property.Name) == false)
             {
                 errors.Add(Error("field.config.property.duplicate", property.Name, "The configuration contains a duplicate property."));
             }
 
-            if (!allowed.Contains(property.Name))
+            if (allowed.Contains(property.Name) == false)
             {
                 errors.Add(Error("field.config.property.unknown", property.Name, "The configuration property is not supported."));
             }
@@ -124,12 +169,12 @@ public sealed class TextFieldTypeDefinition : IFieldTypeDefinition
 
     internal static int? ReadInteger(JsonElement configuration, string property, int minimum, List<FieldTypeConfigurationError> errors)
     {
-        if (!configuration.TryGetProperty(property, out var value))
+        if (configuration.TryGetProperty(property, out var value) == false)
         {
             return null;
         }
 
-        if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out var parsed) || parsed < minimum)
+        if (value.ValueKind != JsonValueKind.Number || value.TryGetInt32(out var parsed) == false || parsed < minimum)
         {
             errors.Add(Error("field.config.type.invalid", property, $"{property} must be an integer greater than or equal to {minimum}."));
             return null;
@@ -150,11 +195,45 @@ public sealed class NumberFieldTypeDefinition : IFieldTypeDefinition
         new("integerOnly", "boolean", false, TextFieldTypeDefinition.ParseElement("false"))
     ];
 
-    public string Code => "standard.number";
-    public int ConfigVersion => 1;
-    public FieldDataType DataType => FieldDataType.Number;
-    public IReadOnlyList<FieldConfigurationProperty> ConfigurationProperties => Properties;
-    public JsonElement DefaultConfiguration => Defaults;
+    public string Code
+    {
+        get
+        {
+            return "standard.number";
+        }
+    }
+
+    public int ConfigVersion
+    {
+        get
+        {
+            return 1;
+        }
+    }
+
+    public FieldDataType DataType
+    {
+        get
+        {
+            return FieldDataType.Number;
+        }
+    }
+
+    public IReadOnlyList<FieldConfigurationProperty> ConfigurationProperties
+    {
+        get
+        {
+            return Properties;
+        }
+    }
+
+    public JsonElement DefaultConfiguration
+    {
+        get
+        {
+            return Defaults;
+        }
+    }
 
     public IReadOnlyList<FieldTypeConfigurationError> ValidateConfiguration(JsonElement configuration)
     {
@@ -186,12 +265,12 @@ public sealed class NumberFieldTypeDefinition : IFieldTypeDefinition
 
     private static decimal? ReadDecimal(JsonElement configuration, string property, List<FieldTypeConfigurationError> errors)
     {
-        if (!configuration.TryGetProperty(property, out var value))
+        if (configuration.TryGetProperty(property, out var value) == false)
         {
             return null;
         }
 
-        if (value.ValueKind != JsonValueKind.Number || !decimal.TryParse(value.GetRawText(), NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed))
+        if (value.ValueKind != JsonValueKind.Number || decimal.TryParse(value.GetRawText(), NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) == false)
         {
             errors.Add(TextFieldTypeDefinition.Error("field.config.type.invalid", property, $"{property} must be a JSON number within the supported decimal range."));
             return null;

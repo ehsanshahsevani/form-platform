@@ -11,7 +11,7 @@ internal sealed class ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiEx
         catch (Exception exception)
         {
             logger.LogError(exception, "Unhandled API error");
-            if (!context.Response.HasStarted)
+            if (context.Response.HasStarted == false)
             {
                 context.Response.Clear();
                 await Results.Problem(
