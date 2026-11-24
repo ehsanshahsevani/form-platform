@@ -22,7 +22,13 @@ public sealed class FormsService(
 		Form form;
 		try
 		{
-			form = Form.Create(tenant.TenantId, request.Code, request.Name, request.Description, FormStatus.Draft, clock.UtcNow);
+			form = Form.Create(
+				tenant.TenantId,
+				request.Code,
+				request.Name,
+				request.Description,
+				FormStatus.Draft,
+				clock.UtcNow);
 		}
 		catch (ArgumentException)
 		{
