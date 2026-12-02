@@ -1,0 +1,31 @@
+using FormPlatform.Application.Abstractions;
+using FormPlatform.Modules.Forms.Contracts;
+
+namespace FormPlatform.Modules.Forms.Application;
+
+public interface IFormsService
+{
+	Task<Result<FormResponse>> CreateAsync(CreateFormRequest request, CancellationToken cancellationToken);
+	Task<Result<FormResponse>> GetAsync(Guid id, CancellationToken cancellationToken);
+	Task<Result<IReadOnlyList<FormResponse>>> ListAsync(CancellationToken cancellationToken);
+	Task<Result<VersionResponse>> GetVersionAsync(
+		Guid formId,
+		Guid versionId,
+		CancellationToken cancellationToken);
+
+	Task<Result<VersionResponse>> CreateVersionAsync(
+		Guid formId,
+		string? schema,
+		CancellationToken cancellationToken);
+
+	Task<Result<VersionResponse>> UpdateVersionAsync(
+		Guid formId,
+		Guid versionId,
+		string? schema,
+		CancellationToken cancellationToken);
+
+	Task<Result<VersionResponse>> PublishAsync(
+		Guid formId,
+		Guid versionId,
+		CancellationToken cancellationToken);
+}

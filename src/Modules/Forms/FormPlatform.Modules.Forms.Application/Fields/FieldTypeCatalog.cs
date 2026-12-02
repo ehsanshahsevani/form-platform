@@ -2,7 +2,7 @@ using FormPlatform.Modules.Forms.Contracts;
 
 namespace FormPlatform.Modules.Forms.Application.Fields;
 
-public sealed class FieldTypeCatalog(IFieldTypeRegistry registry)
+public sealed class FieldTypeCatalog(IFieldTypeRegistry registry) : IFieldTypeCatalog
 {
     public IReadOnlyList<FieldTypeResponse> GetAll()
     {

@@ -23,7 +23,7 @@ internal static class RuntimeEndpoints
 		Guid formId,
 		Guid versionId,
 		[FromBody] CreateSubmissionRequest request,
-		SubmissionManager manager,
+		ISubmissionManager manager,
 		CancellationToken cancellationToken)
 	{
 		if (request.Data.HasValue == false || request.Data.Value.ValueKind == JsonValueKind.Undefined)
@@ -43,7 +43,7 @@ internal static class RuntimeEndpoints
 
 	private static async Task<IResult> GetSubmissionAsync(
 		Guid submissionId,
-		SubmissionManager manager,
+		ISubmissionManager manager,
 		CancellationToken cancellationToken)
 	{
 		var result = await manager.GetAsync(submissionId, cancellationToken);

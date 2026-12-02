@@ -1,3 +1,4 @@
+using FormPlatform.Modules.Forms.Contracts.Errors;
 using System.Globalization;
 using System.Text.Json;
 using FormPlatform.Modules.Forms.Domain;
@@ -116,7 +117,7 @@ public sealed class TextFieldTypeDefinition : IFieldTypeDefinition
         var errors = new List<FieldTypeConfigurationError>();
         if (configuration.ValueKind != JsonValueKind.Object)
         {
-            return [Error("field.config.invalid", "", "Configuration must be an object.")];
+            return [Error(FieldErrorCodes.ConfigInvalid, "", "Configuration must be an object.")];
         }
 
         ValidateAllowedProperties(configuration, ["required", "minLength", "maxLength"], errors);
@@ -125,7 +126,7 @@ public sealed class TextFieldTypeDefinition : IFieldTypeDefinition
         var max = ReadInteger(configuration, "maxLength", minimum: 1, errors);
         if (min is not null && max is not null && min > max)
         {
-            errors.Add(Error("field.config.range.invalid", "", "minLength cannot exceed maxLength."));
+            errors.Add(Error(FieldErrorCodes.ConfigRangeInvalid, "", "minLength cannot exceed maxLength."));
         }
 
         return errors;
@@ -149,12 +150,12 @@ public sealed class TextFieldTypeDefinition : IFieldTypeDefinition
         {
             if (seen.Add(property.Name) == false)
             {
-                errors.Add(Error("field.config.property.duplicate", property.Name, "The configuration contains a duplicate property."));
+                errors.Add(Error(FieldErrorCodes.ConfigPropertyDuplicate, property.Name, "The configuration contains a duplicate property."));
             }
 
             if (allowed.Contains(property.Name) == false)
             {
-                errors.Add(Error("field.config.property.unknown", property.Name, "The configuration property is not supported."));
+                errors.Add(Error(FieldErrorCodes.ConfigPropertyUnknown, property.Name, "The configuration property is not supported."));
             }
         }
     }
@@ -163,7 +164,7 @@ public sealed class TextFieldTypeDefinition : IFieldTypeDefinition
     {
         if (configuration.TryGetProperty(property, out var value) && value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
         {
-            errors.Add(Error("field.config.type.invalid", property, $"{property} must be a boolean."));
+            errors.Add(Error(FieldErrorCodes.ConfigTypeInvalid, property, $"{property} must be a boolean."));
         }
     }
 
@@ -176,7 +177,7 @@ public sealed class TextFieldTypeDefinition : IFieldTypeDefinition
 
         if (value.ValueKind != JsonValueKind.Number || value.TryGetInt32(out var parsed) == false || parsed < minimum)
         {
-            errors.Add(Error("field.config.type.invalid", property, $"{property} must be an integer greater than or equal to {minimum}."));
+            errors.Add(Error(FieldErrorCodes.ConfigTypeInvalid, property, $"{property} must be an integer greater than or equal to {minimum}."));
             return null;
         }
 
@@ -240,7 +241,7 @@ public sealed class NumberFieldTypeDefinition : IFieldTypeDefinition
         var errors = new List<FieldTypeConfigurationError>();
         if (configuration.ValueKind != JsonValueKind.Object)
         {
-            return [TextFieldTypeDefinition.Error("field.config.invalid", "", "Configuration must be an object.")];
+            return [TextFieldTypeDefinition.Error(FieldErrorCodes.ConfigInvalid, "", "Configuration must be an object.")];
         }
 
         TextFieldTypeDefinition.ValidateAllowedProperties(configuration, ["required", "min", "max", "integerOnly"], errors);
@@ -250,14 +251,14 @@ public sealed class NumberFieldTypeDefinition : IFieldTypeDefinition
         var max = ReadDecimal(configuration, "max", errors);
         if (min is not null && max is not null && min > max)
         {
-            errors.Add(TextFieldTypeDefinition.Error("field.config.range.invalid", "", "min cannot exceed max."));
+            errors.Add(TextFieldTypeDefinition.Error(FieldErrorCodes.ConfigRangeInvalid, "", "min cannot exceed max."));
         }
 
         if (min is not null && max is not null &&
             configuration.TryGetProperty("integerOnly", out var integerOnly) && integerOnly.ValueKind == JsonValueKind.True &&
             decimal.Ceiling(min.Value) > decimal.Floor(max.Value))
         {
-            errors.Add(TextFieldTypeDefinition.Error("field.config.range.empty", "", "No integer value is possible between min and max."));
+            errors.Add(TextFieldTypeDefinition.Error(FieldErrorCodes.ConfigRangeEmpty, "", "No integer value is possible between min and max."));
         }
 
         return errors;
@@ -272,7 +273,7 @@ public sealed class NumberFieldTypeDefinition : IFieldTypeDefinition
 
         if (value.ValueKind != JsonValueKind.Number || decimal.TryParse(value.GetRawText(), NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) == false)
         {
-            errors.Add(TextFieldTypeDefinition.Error("field.config.type.invalid", property, $"{property} must be a JSON number within the supported decimal range."));
+            errors.Add(TextFieldTypeDefinition.Error(FieldErrorCodes.ConfigTypeInvalid, property, $"{property} must be a JSON number within the supported decimal range."));
             return null;
         }
 

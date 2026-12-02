@@ -1,3 +1,4 @@
+using FormPlatform.Modules.Forms.Contracts.Errors;
 using FormPlatform.Application.Abstractions;
 
 namespace FormPlatform.Api;
@@ -19,20 +20,20 @@ internal static class ApiResultMapper
         var statusCode = StatusCodes.Status500InternalServerError;
         switch (error.Code)
         {
-            case "Forms.NotFound":
-            case "Submissions.NotFound":
+            case FormErrorCodes.NotFound:
+            case SubmissionErrorCodes.NotFound:
                 statusCode = StatusCodes.Status404NotFound;
                 break;
-            case "Forms.InvalidTransition":
-            case "Forms.ConcurrencyConflict":
-            case "Forms.Conflict":
-            case "Submissions.VersionNotPublished":
+            case FormErrorCodes.InvalidTransition:
+            case FormErrorCodes.ConcurrencyConflict:
+            case FormErrorCodes.Conflict:
+            case SubmissionErrorCodes.VersionNotPublished:
                 statusCode = StatusCodes.Status409Conflict;
                 break;
-            case "Tenant.Required":
-            case "Forms.Invalid":
-            case "Forms.InvalidSchema":
-            case "Submissions.InvalidData":
+            case TenantErrorCodes.Required:
+            case FormErrorCodes.Invalid:
+            case FormErrorCodes.InvalidSchema:
+            case SubmissionErrorCodes.InvalidData:
                 statusCode = StatusCodes.Status400BadRequest;
                 break;
         }

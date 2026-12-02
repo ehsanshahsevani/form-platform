@@ -1,3 +1,4 @@
+using FormPlatform.Modules.Forms.Contracts.Errors;
 using System.Text.Json;
 using FormPlatform.Modules.Forms.Application.Fields;
 using FormPlatform.Modules.Forms.Domain;
@@ -30,7 +31,7 @@ public sealed class FormSchemaValidator(
     {
         if (string.IsNullOrWhiteSpace(json) || json.Length > SchemaDocument.MaximumDocumentLength)
         {
-            return new(null, [new("schema.size.invalid", "$", "The schema is empty or exceeds the allowed size.")]);
+            return new(null, [new(SchemaErrorCodes.SizeInvalid, "$", "The schema is empty or exceeds the allowed size.")]);
         }
 
         if (SchemaDocument.TryGetVersion(json, out var version) == false)
@@ -40,15 +41,15 @@ public sealed class FormSchemaValidator(
                 using var document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = SchemaDocument.MaximumDepth });
                 if (document.RootElement.ValueKind != JsonValueKind.Object)
                 {
-                    return new(null, [new("schema.root.invalid", "$", "The schema root must be an object.")]);
+                    return new(null, [new(SchemaErrorCodes.RootInvalid, "$", "The schema root must be an object.")]);
                 }
             }
             catch (JsonException)
             {
-                return new(null, [new("schema.json.invalid", "$", "The schema document is not valid JSON.")]);
+                return new(null, [new(SchemaErrorCodes.JsonInvalid, "$", "The schema document is not valid JSON.")]);
             }
 
-            return new(null, [new("schema.version.unsupported", "schemaVersion", "The schema version is invalid or unsupported.")]);
+            return new(null, [new(SchemaErrorCodes.VersionUnsupported, "schemaVersion", "The schema version is invalid or unsupported.")]);
         }
 
         FormSchema? schema;
@@ -83,7 +84,7 @@ public sealed class FormSchemaValidator(
             var page = schema.Pages[pageIndex];
             if (pageIds.Add(page.Id) == false)
             {
-                errors.Add(new("schema.page.id.duplicate", $"pages[{pageIndex}].id", "Page IDs must be unique within a schema."));
+                errors.Add(new(SchemaErrorCodes.PageIdDuplicate, $"pages[{pageIndex}].id", "Page IDs must be unique within a schema."));
             }
 
             for (var sectionIndex = 0; sectionIndex < page.Sections.Count; sectionIndex++)
@@ -92,7 +93,7 @@ public sealed class FormSchemaValidator(
                 var sectionPath = $"pages[{pageIndex}].sections[{sectionIndex}]";
                 if (sectionIds.Add(section.Id) == false)
                 {
-                    errors.Add(new("schema.section.id.duplicate", $"{sectionPath}.id", "Section IDs must be unique within a schema."));
+                    errors.Add(new(SchemaErrorCodes.SectionIdDuplicate, $"{sectionPath}.id", "Section IDs must be unique within a schema."));
                 }
 
                 for (var fieldIndex = 0; fieldIndex < section.Fields.Count; fieldIndex++)
@@ -102,23 +103,23 @@ public sealed class FormSchemaValidator(
                     var fieldPath = $"{sectionPath}.fields[{fieldIndex}]";
                     if (fieldIds.Add(field.Id) == false)
                     {
-                        errors.Add(new("field.id.duplicate", $"{fieldPath}.id", "Field IDs must be unique within a schema."));
+                        errors.Add(new(FieldErrorCodes.IdDuplicate, $"{fieldPath}.id", "Field IDs must be unique within a schema."));
                     }
 
                     if (fieldNames.Add(field.Name) == false)
                     {
-                        errors.Add(new("field.name.duplicate", $"{fieldPath}.name", "Field names must be unique within a schema."));
+                        errors.Add(new(FieldErrorCodes.NameDuplicate, $"{fieldPath}.name", "Field names must be unique within a schema."));
                     }
 
                     if (registry.TryGet(field.Type, out var definition) == false || definition is null)
                     {
-                        errors.Add(new("field.type.unknown", $"{fieldPath}.type", "The field type is not supported."));
+                        errors.Add(new(FieldErrorCodes.TypeUnknown, $"{fieldPath}.type", "The field type is not supported."));
                         continue;
                     }
 
                     if (field.ConfigVersion != definition.ConfigVersion)
                     {
-                        errors.Add(new("field.config.version.unsupported", $"{fieldPath}.configVersion", "The field configuration version is not supported."));
+                        errors.Add(new(FieldErrorCodes.ConfigVersionUnsupported, $"{fieldPath}.configVersion", "The field configuration version is not supported."));
                         continue;
                     }
 
@@ -135,7 +136,7 @@ public sealed class FormSchemaValidator(
 
         if (requireFields && fieldCount == 0)
         {
-            errors.Add(new("schema.publish.fields.required", "pages", "A form must contain at least one supported field before it can be published."));
+            errors.Add(new(SchemaErrorCodes.PublishFieldsRequired, "pages", "A form must contain at least one supported field before it can be published."));
         }
 
         return errors.Count == 0 ? new(schema, []) : new(null, errors);

@@ -17,6 +17,7 @@ internal static class FormsEndpoints
 		forms.MapGet("/{formId:guid}", GetFormAsync);
 		forms.MapGet("/{formId:guid}/versions/{versionId:guid}", GetVersionAsync);
 		forms.MapPost("/{formId:guid}/versions", CreateVersionAsync);
+		forms.MapPut("/{formId:guid}/versions/{versionId:guid}", UpdateVersionAsync);
 		forms.MapPost("/{formId:guid}/versions/{versionId:guid}/publish", PublishVersionAsync);
 		forms.MapGet("/{formId:guid}/submissions", ListSubmissionsAsync);
 
@@ -25,7 +26,7 @@ internal static class FormsEndpoints
 
 	private static async Task<IResult> CreateFormAsync(
 		[FromBody] CreateFormRequest request,
-		FormsService service,
+		IFormsService service,
 		CancellationToken cancellationToken)
 	{
 		Result<FormResponse> result = await service.CreateAsync(request, cancellationToken);
@@ -33,7 +34,7 @@ internal static class FormsEndpoints
 	}
 
 	private static async Task<IResult> ListFormsAsync(
-		FormsService service,
+		IFormsService service,
 		CancellationToken cancellationToken)
 	{
 		var result = await service.ListAsync(cancellationToken);
@@ -42,7 +43,7 @@ internal static class FormsEndpoints
 
 	private static async Task<IResult> GetFormAsync(
 		Guid formId,
-		FormsService service,
+		IFormsService service,
 		CancellationToken cancellationToken)
 	{
 		var result = await service.GetAsync(formId, cancellationToken);
@@ -52,7 +53,7 @@ internal static class FormsEndpoints
 	private static async Task<IResult> GetVersionAsync(
 		Guid formId,
 		Guid versionId,
-		FormsService service,
+		IFormsService service,
 		CancellationToken cancellationToken)
 	{
 		var result = await service.GetVersionAsync(formId, versionId, cancellationToken);
@@ -62,7 +63,7 @@ internal static class FormsEndpoints
 	private static async Task<IResult> CreateVersionAsync(
 		Guid formId,
 		[FromBody] CreateVersionRequest request,
-		FormsService service,
+		IFormsService service,
 		CancellationToken cancellationToken)
 	{
 		var result = await service.CreateVersionAsync(formId, request.Schema, cancellationToken);
@@ -72,16 +73,27 @@ internal static class FormsEndpoints
 	private static async Task<IResult> PublishVersionAsync(
 		Guid formId,
 		Guid versionId,
-		FormsService service,
+		IFormsService service,
 		CancellationToken cancellationToken)
 	{
 		var result = await service.PublishAsync(formId, versionId, cancellationToken);
 		return ApiResultMapper.Map(result, OkResponse);
 	}
 
+	private static async Task<IResult> UpdateVersionAsync(
+		Guid formId,
+		Guid versionId,
+		[FromBody] UpdateVersionRequest request,
+		IFormsService service,
+		CancellationToken cancellationToken)
+	{
+		var result = await service.UpdateVersionAsync(formId, versionId, request.Schema, cancellationToken);
+		return ApiResultMapper.Map(result, OkResponse);
+	}
+
 	private static async Task<IResult> ListSubmissionsAsync(
 		Guid formId,
-		SubmissionManager manager,
+		ISubmissionManager manager,
 		CancellationToken cancellationToken)
 	{
 		var result = await manager.ListByFormAsync(formId, cancellationToken);

@@ -1,7 +1,7 @@
 @baseUrl = http://127.0.0.1:5080
 @tenantId = 11111111-1111-1111-1111-111111111111
 @otherTenantId = 22222222-2222-2222-2222-222222222222
-@formCode = manual-test-form
+@formCode = manual-{{$guid}}
 
 ### بررسی سلامت سرویس
 GET {{baseUrl}}/health
@@ -33,9 +33,18 @@ GET {{baseUrl}}/api/v1/forms/{{createForm.response.body.$.id}}
 X-Tenant-Id: {{tenantId}}
 Accept: application/json
 
-### ساخت نسخه Draft با یک فیلد متنی
+### ساخت نسخه Draft خالی
 # @name createVersion
 POST {{baseUrl}}/api/v1/forms/{{createForm.response.body.$.id}}/versions
+Content-Type: application/json
+X-Tenant-Id: {{tenantId}}
+
+{
+  "schema": null
+}
+
+### ذخیره Schema در نسخه Draft
+PUT {{baseUrl}}/api/v1/forms/{{createForm.response.body.$.id}}/versions/{{createVersion.response.body.$.id}}
 Content-Type: application/json
 X-Tenant-Id: {{tenantId}}
 

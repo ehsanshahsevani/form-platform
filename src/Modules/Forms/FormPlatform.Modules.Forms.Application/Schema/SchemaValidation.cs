@@ -1,3 +1,4 @@
+using FormPlatform.Modules.Forms.Contracts.Errors;
 using System.Text.Json;
 using FormPlatform.Modules.Forms.Domain;
 using FormPlatform.Modules.Forms.Domain.Schema;
@@ -73,12 +74,12 @@ public sealed class FormSchemaSerializer
         var errors = new List<SchemaValidationIssue>();
         if (string.IsNullOrWhiteSpace(json))
         {
-            return Invalid("schema.json.required", "$", "A schema document is required.");
+            return Invalid(SchemaErrorCodes.JsonRequired, "$", "A schema document is required.");
         }
 
         if (json.Length > SchemaDocument.MaximumDocumentLength)
         {
-            return Invalid("schema.size.exceeded", "$", $"Schema documents cannot exceed {SchemaDocument.MaximumDocumentLength} characters.");
+            return Invalid(SchemaErrorCodes.SizeExceeded, "$", $"Schema documents cannot exceed {SchemaDocument.MaximumDocumentLength} characters.");
         }
 
         JsonDocument document;
@@ -88,7 +89,7 @@ public sealed class FormSchemaSerializer
         }
         catch (JsonException)
         {
-            return Invalid("schema.json.invalid", "$", "The schema document is not valid JSON.");
+            return Invalid(SchemaErrorCodes.JsonInvalid, "$", "The schema document is not valid JSON.");
         }
 
         using (document)
@@ -96,7 +97,7 @@ public sealed class FormSchemaSerializer
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                errors.Add(Issue("schema.root.invalid", "$", "The schema root must be an object."));
+                errors.Add(Issue(SchemaErrorCodes.RootInvalid, "$", "The schema root must be an object."));
                 return new(null, errors);
             }
 
@@ -105,16 +106,16 @@ public sealed class FormSchemaSerializer
                 version.ValueKind != JsonValueKind.Number ||
                 version.TryGetInt32(out var schemaVersion) == false)
             {
-                errors.Add(Issue("schema.version.required", "schemaVersion", "A supported schemaVersion is required."));
+                errors.Add(Issue(SchemaErrorCodes.VersionRequired, "schemaVersion", "A supported schemaVersion is required."));
             }
             else if (schemaVersion != SchemaDocument.CurrentSchemaVersion)
             {
-                errors.Add(Issue("schema.version.unsupported", "schemaVersion", "Only schema version 2 has a structured schema contract."));
+                errors.Add(Issue(SchemaErrorCodes.VersionUnsupported, "schemaVersion", "Only schema version 2 has a structured schema contract."));
             }
 
             if (root.TryGetProperty("metadata", out var metadata) == false || metadata.ValueKind != JsonValueKind.Object)
             {
-                errors.Add(Issue("schema.metadata.invalid", "metadata", "Metadata must be an object."));
+                errors.Add(Issue(SchemaErrorCodes.MetadataInvalid, "metadata", "Metadata must be an object."));
             }
             else
             {
@@ -125,7 +126,7 @@ public sealed class FormSchemaSerializer
 
             if (root.TryGetProperty("pages", out var pages) == false || pages.ValueKind != JsonValueKind.Array)
             {
-                errors.Add(Issue("schema.pages.invalid", "pages", "Pages must be an array."));
+                errors.Add(Issue(SchemaErrorCodes.PagesInvalid, "pages", "Pages must be an array."));
             }
             else
             {
@@ -141,12 +142,12 @@ public sealed class FormSchemaSerializer
             {
                 var schema = JsonSerializer.Deserialize<FormSchema>(json, Options);
                 return schema is null
-                    ? Invalid("schema.root.invalid", "$", "The schema document could not be read.")
+                    ? Invalid(SchemaErrorCodes.RootInvalid, "$", "The schema document could not be read.")
                     : new(schema, []);
             }
             catch (JsonException)
             {
-                return Invalid("schema.json.invalid", "$", "The schema document could not be read.");
+                return Invalid(SchemaErrorCodes.JsonInvalid, "$", "The schema document could not be read.");
             }
         }
     }
@@ -159,7 +160,7 @@ public sealed class FormSchemaSerializer
             var pagePath = $"pages[{pageIndex}]";
             if (page.ValueKind != JsonValueKind.Object)
             {
-                errors.Add(Issue("schema.page.invalid", pagePath, "Every page must be an object."));
+                errors.Add(Issue(SchemaErrorCodes.PageInvalid, pagePath, "Every page must be an object."));
                 pageIndex++;
                 continue;
             }
@@ -169,7 +170,7 @@ public sealed class FormSchemaSerializer
             ValidateRequiredString(page, "title", $"{pagePath}.title", errors);
             if (page.TryGetProperty("sections", out var sections) == false || sections.ValueKind != JsonValueKind.Array)
             {
-                errors.Add(Issue("schema.sections.invalid", $"{pagePath}.sections", "Sections must be an array."));
+                errors.Add(Issue(SchemaErrorCodes.SectionsInvalid, $"{pagePath}.sections", "Sections must be an array."));
                 pageIndex++;
                 continue;
             }
@@ -180,7 +181,7 @@ public sealed class FormSchemaSerializer
                 var sectionPath = $"{pagePath}.sections[{sectionIndex}]";
                 if (section.ValueKind != JsonValueKind.Object)
                 {
-                    errors.Add(Issue("schema.section.invalid", sectionPath, "Every section must be an object."));
+                    errors.Add(Issue(SchemaErrorCodes.SectionInvalid, sectionPath, "Every section must be an object."));
                     sectionIndex++;
                     continue;
                 }
@@ -190,7 +191,7 @@ public sealed class FormSchemaSerializer
                 ValidateRequiredString(section, "title", $"{sectionPath}.title", errors);
                 if (section.TryGetProperty("fields", out var fields) == false || fields.ValueKind != JsonValueKind.Array)
                 {
-                    errors.Add(Issue("schema.fields.invalid", $"{sectionPath}.fields", "Fields must be an array."));
+                    errors.Add(Issue(SchemaErrorCodes.FieldsInvalid, $"{sectionPath}.fields", "Fields must be an array."));
                 }
                 else
                 {
@@ -212,7 +213,7 @@ public sealed class FormSchemaSerializer
             var fieldPath = $"{path}[{index}]";
             if (field.ValueKind != JsonValueKind.Object)
             {
-                errors.Add(Issue("schema.field.invalid", fieldPath, "Every field must be an object."));
+                errors.Add(Issue(SchemaErrorCodes.FieldInvalid, fieldPath, "Every field must be an object."));
                 index++;
                 continue;
             }
@@ -227,12 +228,12 @@ public sealed class FormSchemaSerializer
                 configVersion.TryGetInt32(out var version) == false ||
                 version <= 0)
             {
-                errors.Add(Issue("field.config.version.invalid", $"{fieldPath}.configVersion", "configVersion must be a positive integer."));
+                errors.Add(Issue(FieldErrorCodes.ConfigVersionInvalid, $"{fieldPath}.configVersion", "configVersion must be a positive integer."));
             }
 
             if (field.TryGetProperty("config", out var config) == false || config.ValueKind != JsonValueKind.Object)
             {
-                errors.Add(Issue("field.config.invalid", $"{fieldPath}.config", "Field config must be an object."));
+                errors.Add(Issue(FieldErrorCodes.ConfigInvalid, $"{fieldPath}.config", "Field config must be an object."));
             }
 
             index++;
@@ -245,7 +246,7 @@ public sealed class FormSchemaSerializer
             value.ValueKind != JsonValueKind.String ||
             string.IsNullOrWhiteSpace(value.GetString()))
         {
-            errors.Add(Issue("schema.property.required", path, $"{property} must be a non-empty string."));
+            errors.Add(Issue(SchemaErrorCodes.PropertyRequired, path, $"{property} must be a non-empty string."));
         }
     }
 
@@ -253,7 +254,7 @@ public sealed class FormSchemaSerializer
     {
         if (parent.TryGetProperty(property, out var value) && value.ValueKind is not (JsonValueKind.String or JsonValueKind.Null))
         {
-            errors.Add(Issue("schema.property.invalid", path, $"{property} must be a string or null."));
+            errors.Add(Issue(SchemaErrorCodes.PropertyInvalid, path, $"{property} must be a string or null."));
         }
     }
 
@@ -264,12 +265,12 @@ public sealed class FormSchemaSerializer
         {
             if (seen.Add(property.Name) == false)
             {
-                errors.Add(Issue("schema.property.duplicate", path == "$" ? property.Name : $"{path}.{property.Name}", "The schema contains a duplicate property."));
+                errors.Add(Issue(SchemaErrorCodes.PropertyDuplicate, path == "$" ? property.Name : $"{path}.{property.Name}", "The schema contains a duplicate property."));
             }
 
             if (allowed.Contains(property.Name) == false)
             {
-                errors.Add(Issue("schema.property.unknown", path == "$" ? property.Name : $"{path}.{property.Name}", "The schema contains an unsupported property."));
+                errors.Add(Issue(SchemaErrorCodes.PropertyUnknown, path == "$" ? property.Name : $"{path}.{property.Name}", "The schema contains an unsupported property."));
             }
         }
     }

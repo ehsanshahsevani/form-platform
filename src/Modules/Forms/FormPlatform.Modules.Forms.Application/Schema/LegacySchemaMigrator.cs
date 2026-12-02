@@ -1,3 +1,4 @@
+using FormPlatform.Modules.Forms.Contracts.Errors;
 using System.Text.Json;
 using FormPlatform.Modules.Forms.Domain;
 using FormPlatform.Modules.Forms.Domain.Schema;
@@ -27,7 +28,7 @@ public sealed class LegacySchemaMigrator
         var errors = new List<SchemaValidationIssue>();
         if (string.IsNullOrWhiteSpace(json) || json.Length > SchemaDocument.MaximumDocumentLength)
         {
-            return Invalid("legacy.schema.invalid", "$", "The legacy schema is empty or exceeds the allowed size.");
+            return Invalid(LegacySchemaErrorCodes.SchemaInvalid, "$", "The legacy schema is empty or exceeds the allowed size.");
         }
 
         JsonDocument document;
@@ -37,7 +38,7 @@ public sealed class LegacySchemaMigrator
         }
         catch (JsonException)
         {
-            return Invalid("legacy.schema.invalid", "$", "The legacy schema is not valid JSON.");
+            return Invalid(LegacySchemaErrorCodes.SchemaInvalid, "$", "The legacy schema is not valid JSON.");
         }
 
         using (document)
@@ -45,20 +46,20 @@ public sealed class LegacySchemaMigrator
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                return Invalid("legacy.schema.invalid", "$", "The legacy schema root must be an object.");
+                return Invalid(LegacySchemaErrorCodes.SchemaInvalid, "$", "The legacy schema root must be an object.");
             }
 
             CheckProperties(root, RootProperties, "$", errors);
             if (root.TryGetProperty("schemaVersion", out var version) &&
                 (version.ValueKind != JsonValueKind.Number || version.TryGetInt32(out var number) == false || number != SchemaDocument.LegacySchemaVersion))
             {
-                errors.Add(Issue("legacy.schema.version.unsupported", "schemaVersion", "Only legacy schema version 1 can be migrated."));
+                errors.Add(Issue(LegacySchemaErrorCodes.SchemaVersionUnsupported, "schemaVersion", "Only legacy schema version 1 can be migrated."));
             }
 
             FormSchemaMetadata metadata = new(null, null);
             if (root.TryGetProperty("metadata", out var metadataElement) == false || metadataElement.ValueKind != JsonValueKind.Object)
             {
-                errors.Add(Issue("legacy.schema.metadata.invalid", "metadata", "Legacy metadata must be an object."));
+                errors.Add(Issue(LegacySchemaErrorCodes.SchemaMetadataInvalid, "metadata", "Legacy metadata must be an object."));
             }
             else
             {
@@ -70,7 +71,7 @@ public sealed class LegacySchemaMigrator
             var fields = new List<FormFieldDefinition>();
             if (root.TryGetProperty("fields", out var fieldsElement) == false || fieldsElement.ValueKind != JsonValueKind.Array)
             {
-                errors.Add(Issue("legacy.schema.fields.invalid", "fields", "Legacy fields must be an array."));
+                errors.Add(Issue(LegacySchemaErrorCodes.SchemaFieldsInvalid, "fields", "Legacy fields must be an array."));
             }
             else
             {
@@ -105,7 +106,7 @@ public sealed class LegacySchemaMigrator
     {
         if (field.ValueKind != JsonValueKind.Object)
         {
-            errors.Add(Issue("legacy.field.invalid", path, "Every legacy field must be an object."));
+            errors.Add(Issue(LegacySchemaErrorCodes.FieldInvalid, path, "Every legacy field must be an object."));
             return null;
         }
 
@@ -131,14 +132,14 @@ public sealed class LegacySchemaMigrator
         }
         if (type is null)
         {
-            errors.Add(Issue("legacy.field.type.unsupported", $"{path}.type", "This legacy field type cannot be migrated safely."));
+            errors.Add(Issue(LegacySchemaErrorCodes.FieldTypeUnsupported, $"{path}.type", "This legacy field type cannot be migrated safely."));
         }
 
         var hasConfig = field.TryGetProperty("config", out var configuration);
         var hasConfiguration = field.TryGetProperty("configuration", out var legacyConfiguration);
         if (hasConfig && hasConfiguration)
         {
-            errors.Add(Issue("legacy.field.config.ambiguous", path, "A legacy field cannot define both config and configuration."));
+            errors.Add(Issue(LegacySchemaErrorCodes.FieldConfigAmbiguous, path, "A legacy field cannot define both config and configuration."));
         }
         else if (hasConfig == false && hasConfiguration)
         {
@@ -147,14 +148,14 @@ public sealed class LegacySchemaMigrator
 
         if ((hasConfig == false && hasConfiguration == false) || configuration.ValueKind != JsonValueKind.Object)
         {
-            errors.Add(Issue("legacy.field.config.invalid", $"{path}.configuration", "Legacy field configuration must be an object."));
+            errors.Add(Issue(LegacySchemaErrorCodes.FieldConfigInvalid, $"{path}.configuration", "Legacy field configuration must be an object."));
         }
 
         var configVersion = 1;
         if (field.TryGetProperty("configVersion", out var configVersionElement) &&
             (configVersionElement.ValueKind != JsonValueKind.Number || configVersionElement.TryGetInt32(out configVersion) == false || configVersion != 1))
         {
-            errors.Add(Issue("legacy.field.config.version.unsupported", $"{path}.configVersion", "Only field configuration version 1 can be migrated."));
+            errors.Add(Issue(LegacySchemaErrorCodes.FieldConfigVersionUnsupported, $"{path}.configVersion", "Only field configuration version 1 can be migrated."));
             configVersion = 1;
         }
 
@@ -168,7 +169,7 @@ public sealed class LegacySchemaMigrator
     {
         if (parent.TryGetProperty(property, out var value) == false || value.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(value.GetString()))
         {
-            errors.Add(Issue("legacy.property.required", path, $"{property} must be a non-empty string."));
+            errors.Add(Issue(LegacySchemaErrorCodes.PropertyRequired, path, $"{property} must be a non-empty string."));
             return null;
         }
 
@@ -184,7 +185,7 @@ public sealed class LegacySchemaMigrator
 
         if (value.ValueKind != JsonValueKind.String)
         {
-            errors.Add(Issue("legacy.metadata.invalid", path, $"{property} must be a string or null."));
+            errors.Add(Issue(LegacySchemaErrorCodes.MetadataInvalid, path, $"{property} must be a string or null."));
             return null;
         }
 
@@ -198,12 +199,12 @@ public sealed class LegacySchemaMigrator
         {
             if (seen.Add(property.Name) == false)
             {
-                errors.Add(Issue("legacy.property.duplicate", path == "$" ? property.Name : $"{path}.{property.Name}", "The legacy schema contains a duplicate property."));
+                errors.Add(Issue(LegacySchemaErrorCodes.PropertyDuplicate, path == "$" ? property.Name : $"{path}.{property.Name}", "The legacy schema contains a duplicate property."));
             }
 
             if (allowed.Contains(property.Name) == false)
             {
-                errors.Add(Issue("legacy.property.unsupported", path == "$" ? property.Name : $"{path}.{property.Name}",
+                errors.Add(Issue(LegacySchemaErrorCodes.PropertyUnsupported, path == "$" ? property.Name : $"{path}.{property.Name}",
                     "This legacy property cannot be preserved by the structured schema."));
             }
         }

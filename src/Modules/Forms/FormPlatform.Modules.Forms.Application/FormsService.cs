@@ -2,6 +2,7 @@ using FormPlatform.Application.Abstractions;
 using FormPlatform.Application.Abstractions.Tenancy;
 using FormPlatform.Modules.Forms.Application.Schema;
 using FormPlatform.Modules.Forms.Contracts;
+using FormPlatform.Modules.Forms.Contracts.Errors;
 using FormPlatform.Modules.Forms.Domain;
 
 namespace FormPlatform.Modules.Forms.Application;
@@ -10,13 +11,13 @@ public sealed class FormsService(
 	IFormsRepository repository,
 	ITenantContext tenant,
 	IClock clock,
-	IFormSchemaValidator schemaValidator)
+	IFormSchemaValidator schemaValidator) : IFormsService
 {
 	public async Task<Result<FormResponse>> CreateAsync(CreateFormRequest request, CancellationToken cancellationToken)
 	{
 		if (tenant.IsResolved == false || tenant.TenantId == Guid.Empty)
 		{
-			return Result<FormResponse>.Failure(new Error("Tenant.Required", "A tenant context is required."));
+			return Result<FormResponse>.Failure(new Error(TenantErrorCodes.Required, "A tenant context is required."));
 		}
 
 		Form form;
@@ -32,7 +33,7 @@ public sealed class FormsService(
 		}
 		catch (ArgumentException)
 		{
-			return Result<FormResponse>.Failure(new Error("Forms.Invalid", "The form data is invalid."));
+			return Result<FormResponse>.Failure(new Error(FormErrorCodes.Invalid, "The form data is invalid."));
 		}
 
 		await repository.AddAsync(form, cancellationToken);
@@ -56,7 +57,7 @@ public sealed class FormsService(
 	{
 		if (tenant.IsResolved == false || tenant.TenantId == Guid.Empty)
 		{
-			return Result<FormResponse>.Failure(new Error("Tenant.Required", "A tenant context is required."));
+			return Result<FormResponse>.Failure(new Error(TenantErrorCodes.Required, "A tenant context is required."));
 		}
 
 		var form = await repository.GetAsync(id, tenant.TenantId, cancellationToken);
@@ -72,7 +73,7 @@ public sealed class FormsService(
 	{
 		if (tenant.IsResolved == false || tenant.TenantId == Guid.Empty)
 		{
-			return Result<IReadOnlyList<FormResponse>>.Failure(new Error("Tenant.Required", "A tenant context is required."));
+			return Result<IReadOnlyList<FormResponse>>.Failure(new Error(TenantErrorCodes.Required, "A tenant context is required."));
 		}
 
 		var forms = await repository.ListAsync(tenant.TenantId, cancellationToken);
@@ -84,7 +85,7 @@ public sealed class FormsService(
 	{
 		if (tenant.IsResolved == false || tenant.TenantId == Guid.Empty)
 		{
-			return Result<VersionResponse>.Failure(new Error("Tenant.Required", "A tenant context is required."));
+			return Result<VersionResponse>.Failure(new Error(TenantErrorCodes.Required, "A tenant context is required."));
 		}
 
 		var form = await repository.GetAsync(formId, tenant.TenantId, cancellationToken);
@@ -101,7 +102,7 @@ public sealed class FormsService(
 	{
 		if (tenant.IsResolved == false || tenant.TenantId == Guid.Empty)
 		{
-			return Result<VersionResponse>.Failure(new Error("Tenant.Required", "A tenant context is required."));
+			return Result<VersionResponse>.Failure(new Error(TenantErrorCodes.Required, "A tenant context is required."));
 		}
 
 		var form = await repository.GetAsync(formId, tenant.TenantId, cancellationToken);
@@ -142,11 +143,53 @@ public sealed class FormsService(
 		return Result<VersionResponse>.Success(Map(version));
 	}
 
+	public async Task<Result<VersionResponse>> UpdateVersionAsync(
+		Guid formId,
+		Guid versionId,
+		string? schema,
+		CancellationToken cancellationToken)
+	{
+		if (tenant.IsResolved == false || tenant.TenantId == Guid.Empty)
+		{
+			return Result<VersionResponse>.Failure(new Error(TenantErrorCodes.Required, "A tenant context is required."));
+		}
+
+		var form = await repository.GetAsync(formId, tenant.TenantId, cancellationToken);
+		var version = form?.Versions.SingleOrDefault(item => item.Id == versionId);
+		if (version is null)
+		{
+			return Result<VersionResponse>.Failure(NotFoundError());
+		}
+
+		if (version.Status != FormVersionStatus.Draft)
+		{
+			return Result<VersionResponse>.Failure(InvalidTransitionError());
+		}
+
+		var validation = schemaValidator.ValidateDraft(schema);
+		if (validation.IsValid == false)
+		{
+			return Result<VersionResponse>.Failure(ToSchemaError(validation.Errors));
+		}
+
+		version.UpdateSchema(schema ?? string.Empty);
+		try
+		{
+			await repository.SaveChangesAsync(cancellationToken);
+		}
+		catch (PersistenceConcurrencyException)
+		{
+			return Result<VersionResponse>.Failure(VersionConcurrencyError());
+		}
+
+		return Result<VersionResponse>.Success(Map(version));
+	}
+
 	public async Task<Result<VersionResponse>> PublishAsync(Guid formId, Guid versionId, CancellationToken cancellationToken)
 	{
 		if (tenant.IsResolved == false || tenant.TenantId == Guid.Empty)
 		{
-			return Result<VersionResponse>.Failure(new Error("Tenant.Required", "A tenant context is required."));
+			return Result<VersionResponse>.Failure(new Error(TenantErrorCodes.Required, "A tenant context is required."));
 		}
 
 		var form = await repository.GetAsync(formId, tenant.TenantId, cancellationToken);
@@ -169,7 +212,7 @@ public sealed class FormsService(
 		}
 		catch (InvalidOperationException)
 		{
-			return Result<VersionResponse>.Failure(new Error("Forms.InvalidTransition", "The version cannot be published in its current state."));
+			return Result<VersionResponse>.Failure(InvalidTransitionError());
 		}
 		catch (PersistenceConcurrencyException)
 		{
@@ -181,7 +224,7 @@ public sealed class FormsService(
 
 	private static Error NotFoundError()
 	{
-		return new Error("Forms.NotFound", "The requested form or version was not found.");
+		return new Error(FormErrorCodes.NotFound, "The requested form or version was not found.");
 	}
 
 	private static Error ToSchemaError(IReadOnlyList<SchemaValidationIssue> errors)
@@ -189,17 +232,27 @@ public sealed class FormsService(
 		var details = errors
 			.Select(error => new ErrorDetail(error.Code, error.Path, error.Message))
 			.ToArray();
-		return new Error("Forms.InvalidSchema", "The form schema is invalid.", details);
+		return new Error(FormErrorCodes.InvalidSchema, "The form schema is invalid.", details);
 	}
 
 	private static Error ConcurrencyError()
 	{
-		return new Error("Forms.ConcurrencyConflict", "The form changed concurrently. Reload and retry.");
+		return new Error(FormErrorCodes.ConcurrencyConflict, "The form changed concurrently. Reload and retry.");
+	}
+
+	private static Error VersionConcurrencyError()
+	{
+		return new Error(FormErrorCodes.ConcurrencyConflict, "The form version changed concurrently. Reload and retry.");
+	}
+
+	private static Error InvalidTransitionError()
+	{
+		return new Error(FormErrorCodes.InvalidTransition, "The version cannot be changed in its current state.");
 	}
 
 	private static Error ConflictError()
 	{
-		return new Error("Forms.Conflict", "A unique form code or version number is already in use.");
+		return new Error(FormErrorCodes.Conflict, "A unique form code or version number is already in use.");
 	}
 
 	private static FormResponse Map(Form form)

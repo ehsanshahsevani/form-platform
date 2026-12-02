@@ -10,7 +10,7 @@ internal static class FieldTypeEndpoints
         return endpoints;
     }
 
-    private static IResult GetFieldTypes(FieldTypeCatalog catalog)
+    private static IResult GetFieldTypes(IFieldTypeCatalog catalog)
     {
         return Results.Ok(catalog.GetAll());
     }
