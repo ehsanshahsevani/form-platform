@@ -18,6 +18,7 @@ public interface IFieldTypeDefinition
     IReadOnlyList<FieldConfigurationProperty> ConfigurationProperties { get; }
     JsonElement DefaultConfiguration { get; }
     IReadOnlyList<FieldTypeConfigurationError> ValidateConfiguration(JsonElement configuration);
+    IReadOnlyList<FieldTypeValueError> ValidateValue(bool isPresent, JsonElement value, JsonElement configuration);
 }
 
 public interface IFieldTypeRegistry
@@ -127,6 +128,50 @@ public sealed class TextFieldTypeDefinition : IFieldTypeDefinition
         if (min is not null && max is not null && min > max)
         {
             errors.Add(Error(FieldErrorCodes.ConfigRangeInvalid, "", "minLength cannot exceed maxLength."));
+        }
+
+        return errors;
+    }
+
+    public IReadOnlyList<FieldTypeValueError> ValidateValue(bool isPresent, JsonElement value, JsonElement configuration)
+    {
+        var errors = new List<FieldTypeValueError>();
+        var required = configuration.TryGetProperty("required", out var requiredValue) && requiredValue.ValueKind == JsonValueKind.True;
+
+        if (isPresent == false || value.ValueKind == JsonValueKind.Null)
+        {
+            if (required == true)
+            {
+                errors.Add(new(SubmissionErrorCodes.FieldRequired, "A value is required."));
+            }
+
+            return errors;
+        }
+
+        if (value.ValueKind != JsonValueKind.String)
+        {
+            errors.Add(new(SubmissionErrorCodes.FieldTypeInvalid, "The value must be a string."));
+            return errors;
+        }
+
+        var text = value.GetString() ?? string.Empty;
+        if (required == true && string.IsNullOrWhiteSpace(text))
+        {
+            errors.Add(new(SubmissionErrorCodes.FieldRequired, "A value is required."));
+        }
+
+        if (configuration.TryGetProperty("minLength", out var minLengthValue) &&
+            minLengthValue.TryGetInt32(out var minLength) &&
+            text.Length < minLength)
+        {
+            errors.Add(new(SubmissionErrorCodes.FieldValueTooShort, $"The value must contain at least {minLength} characters."));
+        }
+
+        if (configuration.TryGetProperty("maxLength", out var maxLengthValue) &&
+            maxLengthValue.TryGetInt32(out var maxLength) &&
+            text.Length > maxLength)
+        {
+            errors.Add(new(SubmissionErrorCodes.FieldValueTooLong, $"The value must contain no more than {maxLength} characters."));
         }
 
         return errors;
@@ -259,6 +304,52 @@ public sealed class NumberFieldTypeDefinition : IFieldTypeDefinition
             decimal.Ceiling(min.Value) > decimal.Floor(max.Value))
         {
             errors.Add(TextFieldTypeDefinition.Error(FieldErrorCodes.ConfigRangeEmpty, "", "No integer value is possible between min and max."));
+        }
+
+        return errors;
+    }
+
+    public IReadOnlyList<FieldTypeValueError> ValidateValue(bool isPresent, JsonElement value, JsonElement configuration)
+    {
+        var errors = new List<FieldTypeValueError>();
+        var required = configuration.TryGetProperty("required", out var requiredValue) && requiredValue.ValueKind == JsonValueKind.True;
+
+        if (isPresent == false || value.ValueKind == JsonValueKind.Null)
+        {
+            if (required == true)
+            {
+                errors.Add(new(SubmissionErrorCodes.FieldRequired, "A value is required."));
+            }
+
+            return errors;
+        }
+
+        if (value.ValueKind != JsonValueKind.Number ||
+            decimal.TryParse(value.GetRawText(), NumberStyles.Float, CultureInfo.InvariantCulture, out var number) == false)
+        {
+            errors.Add(new(SubmissionErrorCodes.FieldTypeInvalid, "The value must be a supported JSON number."));
+            return errors;
+        }
+
+        if (configuration.TryGetProperty("min", out var minValue) &&
+            decimal.TryParse(minValue.GetRawText(), NumberStyles.Float, CultureInfo.InvariantCulture, out var min) &&
+            number < min)
+        {
+            errors.Add(new(SubmissionErrorCodes.FieldValueOutOfRange, "The value is below the configured minimum."));
+        }
+
+        if (configuration.TryGetProperty("max", out var maxValue) &&
+            decimal.TryParse(maxValue.GetRawText(), NumberStyles.Float, CultureInfo.InvariantCulture, out var max) &&
+            number > max)
+        {
+            errors.Add(new(SubmissionErrorCodes.FieldValueOutOfRange, "The value is above the configured maximum."));
+        }
+
+        if (configuration.TryGetProperty("integerOnly", out var integerOnlyValue) &&
+            integerOnlyValue.ValueKind == JsonValueKind.True &&
+            decimal.Truncate(number) != number)
+        {
+            errors.Add(new(SubmissionErrorCodes.FieldIntegerRequired, "The value must be an integer."));
         }
 
         return errors;

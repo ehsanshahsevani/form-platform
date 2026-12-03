@@ -14,7 +14,7 @@ internal static class ApiResultMapper
 
         var error = result.Error;
 
-        if (error is not null)
+        if (error == null)
         {
             return Results.Problem(
                 statusCode: StatusCodes.Status500InternalServerError,
@@ -22,7 +22,7 @@ internal static class ApiResultMapper
         }
 
         var statusCode = StatusCodes.Status500InternalServerError;
-        switch (error!.Code)
+        switch (error.Code)
         {
             case FormErrorCodes.NotFound:
             case SubmissionErrorCodes.NotFound:

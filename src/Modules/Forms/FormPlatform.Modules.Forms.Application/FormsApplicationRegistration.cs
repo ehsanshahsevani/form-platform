@@ -16,6 +16,7 @@ public static class FormsApplicationRegistration
 		services.AddSingleton<FormSchemaSerializer>();
 		services.AddSingleton<LegacySchemaMigrator>();
 		services.AddSingleton<IFormSchemaValidator, FormSchemaValidator>();
+		services.AddSingleton<SubmissionDataValidator>();
 		services.AddSingleton<IFieldTypeCatalog, FieldTypeCatalog>();
 		services.AddScoped<IFormsService, FormsService>();
 		services.AddScoped<ISubmissionManager, SubmissionManager>();

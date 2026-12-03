@@ -4,6 +4,7 @@ using FormPlatform.Application.Abstractions.Tenancy;
 using FormPlatform.Modules.Forms.Contracts;
 using FormPlatform.Modules.Forms.Contracts.Errors;
 using FormPlatform.Modules.Forms.Domain;
+using FormPlatform.Modules.Forms.Application.Schema;
 
 namespace FormPlatform.Modules.Forms.Application;
 
@@ -11,7 +12,9 @@ public sealed class SubmissionManager(
 	ISubmissionRepository submissions,
 	IFormsRepository forms,
 	ITenantContext tenant,
-	IClock clock) : ISubmissionManager
+	IClock clock,
+	IFormSchemaValidator schemaValidator,
+	SubmissionDataValidator dataValidator) : ISubmissionManager
 {
 	public async Task<Result<SubmissionResponse>> CreateAsync(Guid formId, Guid versionId, string dataJson, CancellationToken cancellationToken)
 	{
@@ -35,6 +38,18 @@ public sealed class SubmissionManager(
 		if (version.Status != FormVersionStatus.Published)
 		{
 			return Result<SubmissionResponse>.Failure(new Error(SubmissionErrorCodes.VersionNotPublished, "Submissions are accepted only for published versions."));
+		}
+
+		var schemaResult = schemaValidator.ValidateForPublish(version.Schema);
+		if (schemaResult.IsValid == false || schemaResult.Schema is null)
+		{
+			return Result<SubmissionResponse>.Failure(new Error(SubmissionErrorCodes.PublishedSchemaInvalid, "The published form schema is invalid."));
+		}
+
+		var validationErrors = dataValidator.Validate(schemaResult.Schema, dataJson);
+		if (validationErrors.Count > 0)
+		{
+			return Result<SubmissionResponse>.Failure(new Error(SubmissionErrorCodes.InvalidData, "Submission data does not match the published form fields.", validationErrors));
 		}
 
 		Submission submission;

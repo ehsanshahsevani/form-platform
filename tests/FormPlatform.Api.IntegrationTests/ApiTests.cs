@@ -5,6 +5,7 @@ using System.Text.Json;
 using FormPlatform.Application.Abstractions;
 using FormPlatform.Modules.Forms.Application;
 using FormPlatform.Modules.Forms.Contracts;
+using FormPlatform.Modules.Forms.Contracts.Errors;
 using FormPlatform.Modules.Forms.Domain;
 using FormPlatform.Modules.Forms.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
@@ -278,13 +279,44 @@ public sealed class ApiTests : IClassFixture<ApiFactory>
 
 		const string schema = """
 			{
+			  "schemaVersion": 2,
 			  "metadata": {},
-			  "fields": [
+			  "pages": [
 			    {
-			      "id": "name",
-			      "type": "text",
-			      "name": "Name",
-			      "configuration": {}
+			      "id": "contact-page",
+			      "title": "Contact",
+			      "sections": [
+			        {
+			          "id": "contact-section",
+			          "title": "Contact details",
+			          "fields": [
+			            {
+			              "id": "full-name",
+			              "type": "standard.text",
+			              "name": "fullName",
+			              "label": "Full name",
+			              "configVersion": 1,
+			              "config": { "required": true, "minLength": 2, "maxLength": 40 }
+			            },
+			            {
+			              "id": "age",
+			              "type": "standard.number",
+			              "name": "age",
+			              "label": "Age",
+			              "configVersion": 1,
+			              "config": { "required": true, "min": 18, "max": 120, "integerOnly": true }
+			            },
+			            {
+			              "id": "nickname",
+			              "type": "standard.text",
+			              "name": "nickname",
+			              "label": "Nickname",
+			              "configVersion": 1,
+			              "config": {}
+			            }
+			          ]
+			        }
+			      ]
 			    }
 			  ]
 			}
@@ -310,14 +342,84 @@ public sealed class ApiTests : IClassFixture<ApiFactory>
 			ct);
 		Assert.Equal(HttpStatusCode.OK, publishResponse.StatusCode);
 
+		var missingRequiredField = await _client.PostAsJsonAsync(
+			submissionRoute,
+			new { data = new { age = 35 } },
+			ct);
+		Assert.Equal(HttpStatusCode.BadRequest, missingRequiredField.StatusCode);
+		using (var missingErrors = await JsonDocument.ParseAsync(await missingRequiredField.Content.ReadAsStreamAsync(ct), cancellationToken: ct))
+		{
+			Assert.Contains(
+				missingErrors.RootElement.GetProperty("errors").EnumerateArray(),
+				error => error.GetProperty("code").GetString() == SubmissionErrorCodes.FieldRequired && error.GetProperty("path").GetString() == "data.fullName");
+		}
+
+		var invalidFieldValues = await _client.PostAsJsonAsync(
+			submissionRoute,
+			new { data = new { fullName = "A", age = 17.5 } },
+			ct);
+		Assert.Equal(HttpStatusCode.BadRequest, invalidFieldValues.StatusCode);
+		using (var fieldErrors = await JsonDocument.ParseAsync(await invalidFieldValues.Content.ReadAsStreamAsync(ct), cancellationToken: ct))
+		{
+			var errors = fieldErrors.RootElement.GetProperty("errors").EnumerateArray().ToArray();
+			Assert.Contains(errors, error => error.GetProperty("code").GetString() == SubmissionErrorCodes.FieldValueTooShort);
+			Assert.Contains(errors, error => error.GetProperty("code").GetString() == SubmissionErrorCodes.FieldValueOutOfRange);
+			Assert.Contains(errors, error => error.GetProperty("code").GetString() == SubmissionErrorCodes.FieldIntegerRequired);
+		}
+
+		var unknownField = await _client.PostAsJsonAsync(
+			submissionRoute,
+			new { data = new { fullName = "Ada", age = 35, unexpected = true } },
+			ct);
+		Assert.Equal(HttpStatusCode.BadRequest, unknownField.StatusCode);
+		using (var unknownErrors = await JsonDocument.ParseAsync(await unknownField.Content.ReadAsStreamAsync(ct), cancellationToken: ct))
+		{
+			Assert.Contains(
+				unknownErrors.RootElement.GetProperty("errors").EnumerateArray(),
+				error => error.GetProperty("code").GetString() == SubmissionErrorCodes.DataPropertyUnknown && error.GetProperty("path").GetString() == "data.unexpected");
+		}
+
+		var invalidFieldType = await _client.PostAsJsonAsync(
+			submissionRoute,
+			new { data = new { fullName = 42, age = 35 } },
+			ct);
+		Assert.Equal(HttpStatusCode.BadRequest, invalidFieldType.StatusCode);
+		using (var typeErrors = await JsonDocument.ParseAsync(await invalidFieldType.Content.ReadAsStreamAsync(ct), cancellationToken: ct))
+		{
+			Assert.Contains(
+				typeErrors.RootElement.GetProperty("errors").EnumerateArray(),
+				error => error.GetProperty("code").GetString() == SubmissionErrorCodes.FieldTypeInvalid && error.GetProperty("path").GetString() == "data.fullName");
+		}
+
+		var duplicateField = await _client.PostAsync(
+			submissionRoute,
+			new StringContent(
+				"{\"data\":{\"fullName\":\"Ada\",\"age\":35,\"nickname\":\"A\",\"nickname\":\"L\"}}",
+				System.Text.Encoding.UTF8,
+				"application/json"),
+			ct);
+		Assert.Equal(HttpStatusCode.BadRequest, duplicateField.StatusCode);
+		using (var duplicateErrors = await JsonDocument.ParseAsync(await duplicateField.Content.ReadAsStreamAsync(ct), cancellationToken: ct))
+		{
+			Assert.Contains(
+				duplicateErrors.RootElement.GetProperty("errors").EnumerateArray(),
+				error => error.GetProperty("code").GetString() == SubmissionErrorCodes.DataPropertyDuplicate && error.GetProperty("path").GetString() == "data.nickname");
+		}
+
+		var nonObjectData = await _client.PostAsJsonAsync(
+			submissionRoute,
+			new { data = new[] { "Ada", "35" } },
+			ct);
+		Assert.Equal(HttpStatusCode.BadRequest, nonObjectData.StatusCode);
+
 		var created = await _client.PostAsJsonAsync(
 			submissionRoute,
-			new { data = new { name = "Ada", answers = new { choice = 2 } } },
+			new { data = new { fullName = "Ada Lovelace", age = 35, nickname = (string?)null } },
 			ct);
 		Assert.Equal(HttpStatusCode.Created, created.StatusCode);
 		var submission = await created.Content.ReadFromJsonAsync<SubmissionResponse>(cancellationToken: ct);
 		Assert.NotNull(submission);
-		Assert.Equal("{\"name\":\"Ada\",\"answers\":{\"choice\":2}}", submission.Data.GetRawText());
+		Assert.Equal("{\"fullName\":\"Ada Lovelace\",\"age\":35,\"nickname\":null}", submission.Data.GetRawText());
 
 		var read = await _client.GetFromJsonAsync<SubmissionResponse>($"/api/v1/runtime/submissions/{submission.Id}", ct);
 		Assert.NotNull(read);
