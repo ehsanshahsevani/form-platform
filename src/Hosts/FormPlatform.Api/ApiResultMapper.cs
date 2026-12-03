@@ -1,5 +1,5 @@
-using FormPlatform.Modules.Forms.Contracts.Errors;
 using FormPlatform.Application.Abstractions;
+using FormPlatform.Modules.Forms.Contracts.Errors;
 
 namespace FormPlatform.Api;
 
@@ -12,13 +12,17 @@ internal static class ApiResultMapper
             return success(result.Value);
         }
 
-        if (result.Error is not { } error)
+        var error = result.Error;
+
+        if (error is not null)
         {
-            return Results.Problem(statusCode: StatusCodes.Status500InternalServerError, title: "An unexpected error occurred.");
+            return Results.Problem(
+                statusCode: StatusCodes.Status500InternalServerError,
+                title: "An unexpected error occurred.");
         }
 
         var statusCode = StatusCodes.Status500InternalServerError;
-        switch (error.Code)
+        switch (error!.Code)
         {
             case FormErrorCodes.NotFound:
             case SubmissionErrorCodes.NotFound:
@@ -55,7 +59,7 @@ internal static class ApiResultMapper
         var extensions = new Dictionary<string, object?>();
         if (error.Details is { Count: > 0 })
         {
-            extensions["errors"] = error.Details;
+            extensions[key: "errors"] = error.Details;
         }
 
         return Results.Problem(
