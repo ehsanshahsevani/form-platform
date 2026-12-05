@@ -55,6 +55,22 @@ public sealed class ApiTests : IClassFixture<ApiFactory>
 	}
 
 	[Fact]
+	public async Task Cors_allows_any_origin_when_allowed_origins_is_empty()
+	{
+		using var request = new HttpRequestMessage(HttpMethod.Options, "/api/v1/forms");
+		request.Headers.Add("Origin", "http://localhost:5173");
+		request.Headers.Add("Access-Control-Request-Method", "GET");
+		request.Headers.Add("Access-Control-Request-Headers", "x-tenant-id,content-type");
+
+		var response = await _client.SendAsync(request, CancellationToken.None);
+
+		Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+		Assert.Equal("*", response.Headers.GetValues("Access-Control-Allow-Origin").Single());
+		Assert.Contains("GET", response.Headers.GetValues("Access-Control-Allow-Methods").Single());
+		Assert.Contains("x-tenant-id", response.Headers.GetValues("Access-Control-Allow-Headers").Single());
+	}
+
+	[Fact]
 	public async Task Form_version_publish_and_tenant_isolation_work()
 	{
 		var ct = CancellationToken.None;
@@ -329,6 +345,10 @@ public sealed class ApiTests : IClassFixture<ApiFactory>
 		var version = await versionResponse.Content.ReadFromJsonAsync<VersionResponse>(cancellationToken: ct);
 		Assert.NotNull(version);
 		var submissionRoute = $"/api/v1/runtime/forms/{form.Id}/versions/{version.Id}/submissions";
+		var runtimeFormRoute = $"/api/v1/runtime/forms/{form.Id}/versions/{version.Id}";
+
+		var draftRuntimeForm = await _client.GetAsync(runtimeFormRoute, ct);
+		Assert.Equal(HttpStatusCode.NotFound, draftRuntimeForm.StatusCode);
 
 		var draftSubmission = await _client.PostAsJsonAsync(
 			submissionRoute,
@@ -341,6 +361,12 @@ public sealed class ApiTests : IClassFixture<ApiFactory>
 			null,
 			ct);
 		Assert.Equal(HttpStatusCode.OK, publishResponse.StatusCode);
+		var runtimeForm = await _client.GetFromJsonAsync<RuntimeFormResponse>(runtimeFormRoute, ct);
+		Assert.NotNull(runtimeForm);
+		Assert.Equal(form.Id, runtimeForm.FormId);
+		Assert.Equal(version.Id, runtimeForm.VersionId);
+		Assert.Equal("2", runtimeForm.Schema.GetProperty("schemaVersion").GetRawText());
+		Assert.True(runtimeForm.Schema.GetProperty("pages").GetArrayLength() > 0);
 
 		var missingRequiredField = await _client.PostAsJsonAsync(
 			submissionRoute,
@@ -438,6 +464,8 @@ public sealed class ApiTests : IClassFixture<ApiFactory>
 			$"/api/v1/runtime/submissions/{submission.Id}",
 			ct);
 		Assert.Equal(HttpStatusCode.NotFound, crossTenantSubmission.StatusCode);
+		var crossTenantRuntimeForm = await _client.GetAsync(runtimeFormRoute, ct);
+		Assert.Equal(HttpStatusCode.NotFound, crossTenantRuntimeForm.StatusCode);
 
 		var crossTenantList = await _client.GetAsync(
 			$"/api/v1/forms/{form.Id}/submissions",

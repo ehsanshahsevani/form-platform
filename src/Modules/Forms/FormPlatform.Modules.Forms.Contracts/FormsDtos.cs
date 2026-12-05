@@ -6,6 +6,7 @@ public sealed record FormResponse(Guid Id, Guid TenantId, string Code, string Na
 public sealed record CreateVersionRequest(string? Schema);
 public sealed record UpdateVersionRequest(string? Schema);
 public sealed record VersionResponse(Guid Id, Guid FormId, int VersionNumber, int SchemaVersion, string Status, string Schema, DateTime CreatedAtUtc, DateTime? PublishedAtUtc);
+public sealed record RuntimeFormResponse(Guid FormId, Guid VersionId, int VersionNumber, int SchemaVersion, JsonElement Schema);
 public sealed record CreateSubmissionRequest(JsonElement? Data);
 public sealed record SubmissionResponse(Guid Id, Guid TenantId, Guid FormId, Guid FormVersionId, JsonElement Data, DateTime CreatedAtUtc);
 public sealed record FieldTypeResponse(string Code, string DataType, int ConfigVersion, IReadOnlyList<FieldConfigurationPropertyResponse> ConfigurationProperties, JsonElement DefaultConfiguration);

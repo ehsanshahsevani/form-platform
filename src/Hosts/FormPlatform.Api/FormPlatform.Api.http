@@ -72,6 +72,11 @@ X-Tenant-Id: {{tenantId}}
 POST {{baseUrl}}/api/v1/forms/{{createForm.response.body.$.id}}/versions/{{createVersion.response.body.$.id}}/publish
 X-Tenant-Id: {{tenantId}}
 
+### دریافت Schema نسخهٔ منتشرشده برای رندر فرانت
+GET {{baseUrl}}/api/v1/runtime/forms/{{createForm.response.body.$.id}}/versions/{{createVersion.response.body.$.id}}
+X-Tenant-Id: {{tenantId}}
+Accept: application/json
+
 ### ثبت Submission پس از انتشار
 # @name createSubmission
 POST {{baseUrl}}/api/v1/runtime/forms/{{createForm.response.body.$.id}}/versions/{{createVersion.response.body.$.id}}/submissions

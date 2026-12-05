@@ -11,12 +11,43 @@ internal static class RuntimeEndpoints
 	public static IEndpointRouteBuilder MapRuntimeEndpoints(this IEndpointRouteBuilder endpoints)
 	{
 		var runtime = endpoints.MapTenantGroup("/api/v1/runtime");
+		runtime.MapGet(
+			"/forms/{formId:guid}/versions/{versionId:guid}",
+			GetPublishedFormAsync);
 		runtime.MapPost(
 			"/forms/{formId:guid}/versions/{versionId:guid}/submissions",
 			CreateSubmissionAsync);
 		runtime.MapGet("/submissions/{submissionId:guid}", GetSubmissionAsync);
 
 		return endpoints;
+	}
+
+	private static async Task<IResult> GetPublishedFormAsync(
+		Guid formId,
+		Guid versionId,
+		IFormsService service,
+		CancellationToken cancellationToken)
+	{
+		var result = await service.GetVersionAsync(formId, versionId, cancellationToken);
+		return ApiResultMapper.Map(result, MapPublishedForm);
+	}
+
+	private static IResult MapPublishedForm(VersionResponse version)
+	{
+		if (version.Status != "Published")
+		{
+			return Results.NotFound();
+		}
+
+		using var document = JsonDocument.Parse(version.Schema);
+		var response = new RuntimeFormResponse(
+			version.FormId,
+			version.Id,
+			version.VersionNumber,
+			version.SchemaVersion,
+			document.RootElement.Clone());
+
+		return Results.Ok(response);
 	}
 
 	private static async Task<IResult> CreateSubmissionAsync(

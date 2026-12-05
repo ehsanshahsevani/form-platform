@@ -17,6 +17,7 @@ public sealed class EfFormsRepository(FormDbContext db, ITenantContext tenant) :
 	public void AddVersion(FormVersion version)
 	{
 		EnsureTenantOwns(version.TenantId);
+		
 		var parentIsTracked = db.Forms.Local
 			.Where(form => form.Id == version.FormId)
 			.Where(form => form.TenantId == version.TenantId)
