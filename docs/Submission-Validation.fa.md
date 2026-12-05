@@ -76,6 +76,38 @@ X-Tenant-Id: {tenantId}
 |---|---|---|
 | `standard.text` | رشتهٔ JSON | `required` مقدار خالی یا فقط فاصله را هم رد می‌کند؛ `minLength` و `maxLength` طول رشته را محدود می‌کنند. |
 | `standard.number` | عدد JSON قابل تبدیل به `decimal` | `min` و `max` بازه را تعیین می‌کنند؛ `integerOnly: true` اعشار را رد می‌کند؛ `required` حذف یا `null` بودن مقدار را رد می‌کند. |
+| `standard.select` | رشتهٔ `value` یک گزینه یا آرایه‌ای از رشته‌ها | `multiple` شکل مقدار را تعیین می‌کند؛ هر مقدار باید در `options` همان نسخهٔ منتشرشده باشد؛ `required` نبودن انتخاب را رد می‌کند. |
+
+گزینه‌ها در `config.options` و به‌صورت `{ "value": "...", "label": "..." }` تعریف می‌شوند. فرانت `label` را نمایش می‌دهد و `value` را ارسال می‌کند. مقدارهای `value` در همان فیلد باید یکتا باشند. مقدار خارج از گزینه‌ها و مقدار تکراری در آرایهٔ چندانتخابی پذیرفته نمی‌شود. جزئیات تنظیم و چرخهٔ کامل این نوع در [راهنمای افزودن نوع فیلد](Adding-Field-Type.fa.md) آمده است.
+
+نمونهٔ تنظیم فیلد چندانتخابی:
+
+```json
+{
+  "type": "standard.select",
+  "name": "topics",
+  "label": "موضوع‌ها",
+  "configVersion": 1,
+  "config": {
+    "required": false,
+    "multiple": true,
+    "options": [
+      { "value": "product", "label": "محصول" },
+      { "value": "support", "label": "پشتیبانی" }
+    ]
+  }
+}
+```
+
+نمونهٔ دادهٔ متناظر در Submission:
+
+```json
+{
+  "data": {
+    "topics": ["product", "support"]
+  }
+}
+```
 
 نمونهٔ قطعه‌ای از Schema شامل تعریف فیلدها (برای سند کامل، بخش Schema در [مستند
 قرارداد](FormSchema.md) را ببینید):
@@ -153,6 +185,8 @@ X-Tenant-Id: {tenantId}
 | `submission.field.value.too_short` / `submission.field.value.too_long` | طول متن خارج از محدوده است. |
 | `submission.field.value.out_of_range` | عدد خارج از حداقل یا حداکثر است. |
 | `submission.field.integer.required` | فیلد فقط عدد صحیح می‌پذیرد. |
+| `submission.field.value.not_allowed` | مقدار انتخابی در گزینه‌های همین نسخهٔ فرم نیست. |
+| `submission.field.value.duplicate` | یک گزینه در مقدار چندانتخابی تکرار شده است. |
 
 `code` و `path` را برای منطق رابط کاربری و اتصال خطا به کنترل فیلد استفاده کنید؛ `message` فعلی
 انگلیسی است و هنوز از Resource محلی‌سازی نمی‌شود. کلاینت نباید فقط به متن `message` برای تشخیص نوع
@@ -181,9 +215,9 @@ X-Tenant-Id: {tenantId}
    parse می‌کند، object بودن `data` را می‌سنجد، propertyهای تکراری و ناشناخته را پیدا می‌کند و
    برای هر فیلد `ValidateValue` را روی تعریف نوع مربوطه صدا می‌زند.
 6. `src/Modules/Forms/FormPlatform.Modules.Forms.Application/Fields/FieldTypes.cs` قرارداد
-   `IFieldTypeDefinition`، Registry و نوع‌های متن و عدد را دارد. پیاده‌سازی‌ها نوع JSON، اجباری
-   بودن، طول متن، حد عدد و صحیح بودن را بررسی می‌کنند. `FormsApplicationRegistration.cs` آن‌ها را
-   در DI ثبت می‌کند.
+   `IFieldTypeDefinition`، Registry و نوع‌های متن و عدد را دارد. تعریف Dropdown در فایل مستقل
+   `DropdownFieldTypeDefinition.cs` است. هر پیاده‌سازی نوع JSON و تنظیمات خودش را بررسی می‌کند؛
+   `FormsApplicationRegistration.cs` همهٔ نوع‌ها را در DI ثبت می‌کند.
 7. `src/Modules/Forms/FormPlatform.Modules.Forms.Domain/Submission.cs` شناسه‌های Tenant، فرم و
    نسخه و JSON را نگه می‌دارد و invariantهای پایه مثل شناسه‌های معتبر و JSON بودن داده را می‌سنجد.
    تطبیق داده با تعریف فیلدها در Application است، نه در این Entity.
@@ -214,6 +248,7 @@ X-Tenant-Id: {tenantId}
 | `src/Modules/Forms/FormPlatform.Modules.Forms.Application/Schema/LegacySchemaMigrator.cs` | تبدیل موقت Schema قدیمی به مدل قابل اعتبارسنجی؛ دادهٔ ذخیره‌شده را بازنویسی نمی‌کند. |
 | `src/Modules/Forms/FormPlatform.Modules.Forms.Domain/Schema/FormSchema.cs` | مدل درختی Schema: `pages → sections → fields` و تعریف فیلد. |
 | `src/Modules/Forms/FormPlatform.Modules.Forms.Application/Fields/FieldTypes.cs` | Registry نوع‌ها و قوانین مقدار نوع‌های متن و عدد. |
+| `src/Modules/Forms/FormPlatform.Modules.Forms.Application/Fields/DropdownFieldTypeDefinition.cs` | تنظیمات گزینه‌ها و اعتبارسنجی مقدار تک‌انتخابی/چندانتخابی. |
 | `src/Modules/Forms/FormPlatform.Modules.Forms.Application/Fields/FieldTypeCatalog.cs` | تبدیل تعریف‌های ثبت‌شده به دادهٔ قابل‌نمایش در `GET /api/v1/field-types`؛ فرانت برای شناخت نوع‌ها و تنظیماتشان از آن استفاده می‌کند. |
 | `src/Modules/Forms/FormPlatform.Modules.Forms.Application/FormsApplicationRegistration.cs` | ثبت Validatorها، Registry، نوع‌های داخلی و سرویس‌ها در DI. |
 | `src/Modules/Forms/FormPlatform.Modules.Forms.Contracts/FormsDtos.cs` | قرارداد HTTP برای `CreateSubmissionRequest`، `SubmissionResponse` و `RuntimeFormResponse`. |
@@ -252,5 +287,4 @@ X-Tenant-Id: {tenantId}
 | `src/Hosts/FormPlatform.Api/Program.cs` | سیاست را ثبت می‌کند و `UseCors()` را پیش از Middleware احراز هویت و Tenant اجرا می‌کند تا preflight پاسخ بگیرد. |
 
 این اعتبارسنجی مقدارها را با قرارداد نسخهٔ منتشرشده می‌سنجد؛ قواعد تجاری پیچیده، اعتبارسنجی سمت
-مرورگر، شرط‌های وابسته بین فیلدها، فایل، تاریخ، فیلدهای انتخابی و نوع‌های سفارشی هنوز پیاده‌سازی
-نشده‌اند.
+مرورگر، شرط‌های وابسته بین فیلدها، فایل، تاریخ و نوع‌های سفارشی هنوز پیاده‌سازی نشده‌اند.

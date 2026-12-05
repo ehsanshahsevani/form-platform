@@ -76,6 +76,38 @@ The body must contain a `data` object. Property names inside `data` must exactly
 |---|---|---|
 | `standard.text` | JSON string | `required` also rejects empty or whitespace-only strings; `minLength` and `maxLength` constrain string length. |
 | `standard.number` | JSON number convertible to `decimal` | `min` and `max` set bounds; `integerOnly: true` rejects fractions; `required` rejects missing or `null` values. |
+| `standard.select` | One option `value` string or an array of strings | `multiple` determines the JSON shape; every value must exist in the options for the published version; `required` rejects no selection. |
+
+Options are defined in `config.options` as `{ "value": "...", "label": "..." }`. The front end displays `label` and submits `value`. Option values must be unique within the field. Values outside the option list and repeated values in a multi-select array are rejected. See the [field type guide](Adding-Field-Type.en.md) for the full configuration and lifecycle.
+
+Example multi-select field configuration:
+
+```json
+{
+  "type": "standard.select",
+  "name": "topics",
+  "label": "Topics",
+  "configVersion": 1,
+  "config": {
+    "required": false,
+    "multiple": true,
+    "options": [
+      { "value": "product", "label": "Product" },
+      { "value": "support", "label": "Support" }
+    ]
+  }
+}
+```
+
+Matching Submission data:
+
+```json
+{
+  "data": {
+    "topics": ["product", "support"]
+  }
+}
+```
 
 Schema fragment containing these field definitions (see [the schema contract](FormSchema.md) for the
 complete document):
@@ -153,6 +185,8 @@ Current error codes:
 | `submission.field.value.too_short` / `submission.field.value.too_long` | A text value is outside the configured length. |
 | `submission.field.value.out_of_range` | A number is below its minimum or above its maximum. |
 | `submission.field.integer.required` | The field accepts integers only. |
+| `submission.field.value.not_allowed` | The submitted choice is not present in this form version's options. |
+| `submission.field.value.duplicate` | A choice is repeated in a multi-select value. |
 
 Use `code` and `path` to associate errors with controls. Current `message` values are English and
 are not localized through Resources yet. Client behavior should not depend on message text alone.
@@ -180,9 +214,9 @@ To follow a request, start at the HTTP endpoint and move down to the repository:
    the JSON, requires `data` to be an object, finds duplicate and unknown properties, and calls
    `ValidateValue` on the matching registered field type for every schema field.
 6. `src/Modules/Forms/FormPlatform.Modules.Forms.Application/Fields/FieldTypes.cs` contains the
-   `IFieldTypeDefinition` contract, registry, and text/number field types. Implementations validate
-   JSON kinds, required values, text length, numeric bounds, and integer-only rules.
-   `FormsApplicationRegistration.cs` registers them in dependency injection.
+   `IFieldTypeDefinition` contract, registry, and text/number field types. The Dropdown definition
+   is in its own `DropdownFieldTypeDefinition.cs` file. Each implementation validates its JSON
+   values and configuration; `FormsApplicationRegistration.cs` registers all field types.
 7. `src/Modules/Forms/FormPlatform.Modules.Forms.Domain/Submission.cs` stores Tenant, form, and
    version IDs with the JSON, and checks basic invariants such as valid IDs and JSON. Schema-based
    field matching belongs to Application, not this Entity.
@@ -213,6 +247,7 @@ To follow a request, start at the HTTP endpoint and move down to the repository:
 | `src/Modules/Forms/FormPlatform.Modules.Forms.Application/Schema/LegacySchemaMigrator.cs` | In-memory normalization of legacy schemas for validation; it does not rewrite stored data. |
 | `src/Modules/Forms/FormPlatform.Modules.Forms.Domain/Schema/FormSchema.cs` | The schema tree: `pages → sections → fields`, including field definitions. |
 | `src/Modules/Forms/FormPlatform.Modules.Forms.Application/Fields/FieldTypes.cs` | The field type registry and value rules for text and number fields. |
+| `src/Modules/Forms/FormPlatform.Modules.Forms.Application/Fields/DropdownFieldTypeDefinition.cs` | Option configuration and single/multiple choice validation. |
 | `src/Modules/Forms/FormPlatform.Modules.Forms.Application/Fields/FieldTypeCatalog.cs` | Projects registered definitions into data returned by `GET /api/v1/field-types`, which the front end can use to discover field types and settings. |
 | `src/Modules/Forms/FormPlatform.Modules.Forms.Application/FormsApplicationRegistration.cs` | Dependency injection registrations for validators, registry, built-in types, and services. |
 | `src/Modules/Forms/FormPlatform.Modules.Forms.Contracts/FormsDtos.cs` | HTTP contracts such as `CreateSubmissionRequest`, `SubmissionResponse`, and `RuntimeFormResponse`. |
@@ -252,6 +287,6 @@ Assume `age` must be an integer from 18 to 120, and the client sends `17.5`:
 | `src/Hosts/FormPlatform.Api/Program.cs` | Registers the policy and calls `UseCors()` before authentication and Tenant middleware so preflight requests can be answered. |
 
 This validates values against the published version's field contract. Complex business rules,
-browser-side validation, cross-field conditions, files, dates, choice fields, and custom field types
-are not implemented yet.
+browser-side validation, cross-field conditions, files, dates, and custom field types are not
+implemented yet.
 

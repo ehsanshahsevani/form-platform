@@ -12,6 +12,7 @@ public static class FormsApplicationRegistration
 		services.AddSingleton<IClock, SystemClock>();
 		services.AddSingleton<IFieldTypeDefinition, TextFieldTypeDefinition>();
 		services.AddSingleton<IFieldTypeDefinition, NumberFieldTypeDefinition>();
+		services.AddSingleton<IFieldTypeDefinition, DropdownFieldTypeDefinition>();
 		services.AddSingleton<IFieldTypeRegistry, FieldTypeRegistry>();
 		services.AddSingleton<FormSchemaSerializer>();
 		services.AddSingleton<LegacySchemaMigrator>();

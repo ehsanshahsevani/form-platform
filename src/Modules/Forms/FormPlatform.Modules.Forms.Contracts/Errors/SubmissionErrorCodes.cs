@@ -15,4 +15,6 @@ public static class SubmissionErrorCodes
 	public const string FieldValueTooLong = "submission.field.value.too_long";
 	public const string FieldValueOutOfRange = "submission.field.value.out_of_range";
 	public const string FieldIntegerRequired = "submission.field.integer.required";
+	public const string FieldValueNotAllowed = "submission.field.value.not_allowed";
+	public const string FieldValueDuplicate = "submission.field.value.duplicate";
 }
