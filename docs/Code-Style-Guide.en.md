@@ -17,9 +17,43 @@ This guide applies to new and existing FormPlatform source changes. Review it be
    ```
 
 6. **Put each independent statement or action on its own line.** Do not chain calls, assignments, or assertions on one semicolon-separated line. Format multi-part conditions and data across clear lines.
+7. **Use whitespace and line breaks to show code structure.** Use tabs for indentation in C# to match the project's current files. Do not leave trailing whitespace or add repeated spaces to align text.
+8. **Separate logical blocks with one blank line.** Separate class members, independent steps in a method, and the end of one control-flow block from the next. Do not put blank lines inside a multiline call or condition.
+9. **Wrap long calls for readability.** When an argument list is hard to read on one line, put the opening parenthesis on the call line, each argument on its own equally indented line, and the closing parenthesis with the call. Indent each nested call one additional level.
+10. **Wrap multiline expressions consistently after the assignment or operator.** For a long assignment, put the right-hand expression on the next line with one additional indentation level. Do not split an expression into unrelated pieces or insert blank lines within it.
+11. **Keep control-flow bodies visually distinct.** Put braces on separate lines even for short bodies; put each statement inside on its own line. Add a blank line after the block when a new logical step follows.
+
+Expected formatting for nested calls and multiline arguments:
+
+```csharp
+errors.Add(
+	ConfigurationError(
+		FieldErrorCodes.ConfigTypeInvalid,
+		$"options[{optionIndex}]",
+		"Each option must be an object."));
+```
+
+Expected multiline expression and separation of logical steps:
+
+```csharp
+var allowedValues =
+	ReadOptionValues(configuration);
+
+if (multiple == true)
+{
+	ValidateMultipleValue(
+		value,
+		required,
+		allowedValues,
+		errors);
+
+	return errors;
+}
+```
 
 ## Exceptions and scope
 
 - Do not hand-format EF Core migration files or other generated artifacts. Update them with their generating tools when needed.
 - The `Where` rule applies to EF Core predicates; use the same readable style for simple in-memory LINQ filters too.
 - The expression-bodied syntax rule does not prohibit lambdas required by EF/LINQ. Ordinary methods and getters must use block bodies.
+- The current `DropdownFieldTypeDefinition.cs` formatting is a reference for wrapping long lines and spacing logical blocks. Preserve user changes to that sample file; this guide describes the rule and does not authorize rewriting the sample.

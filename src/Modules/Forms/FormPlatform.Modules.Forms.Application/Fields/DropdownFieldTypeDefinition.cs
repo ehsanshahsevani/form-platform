@@ -1,7 +1,6 @@
 using System.Text.Json;
-using FormPlatform.Modules.Forms.Contracts.Errors;
-using FormPlatform.Modules.Forms.Domain;
 using FormPlatform.Modules.Forms.Domain.Schema;
+using FormPlatform.Modules.Forms.Contracts.Errors;
 
 namespace FormPlatform.Modules.Forms.Application.Fields;
 
@@ -58,6 +57,7 @@ public sealed class DropdownFieldTypeDefinition : IFieldTypeDefinition
 	public IReadOnlyList<FieldTypeConfigurationError> ValidateConfiguration(JsonElement configuration)
 	{
 		var errors = new List<FieldTypeConfigurationError>();
+
 		if (configuration.ValueKind != JsonValueKind.Object)
 		{
 			return [ConfigurationError(FieldErrorCodes.ConfigInvalid, "", "Configuration must be an object.")];
@@ -69,19 +69,30 @@ public sealed class DropdownFieldTypeDefinition : IFieldTypeDefinition
 
 		if (configuration.TryGetProperty("options", out var options) == false)
 		{
-			errors.Add(ConfigurationError(FieldErrorCodes.ConfigTypeInvalid, "options", "At least one option is required."));
+			errors.Add(
+				ConfigurationError(
+					FieldErrorCodes.ConfigTypeInvalid,
+					"options", "At least one option is required."));
+
 			return errors;
 		}
 
 		if (options.ValueKind != JsonValueKind.Array)
 		{
-			errors.Add(ConfigurationError(FieldErrorCodes.ConfigTypeInvalid, "options", "Options must be an array."));
+			errors.Add(
+				ConfigurationError(
+					FieldErrorCodes.ConfigTypeInvalid,
+					"options", "Options must be an array."));
+
 			return errors;
 		}
 
 		if (options.GetArrayLength() == 0)
 		{
-			errors.Add(ConfigurationError(FieldErrorCodes.ConfigTypeInvalid, "options", "At least one option is required."));
+			errors.Add(ConfigurationError(
+				FieldErrorCodes.ConfigTypeInvalid,
+				"options", "At least one option is required."));
+
 			return errors;
 		}
 
@@ -90,15 +101,23 @@ public sealed class DropdownFieldTypeDefinition : IFieldTypeDefinition
 		{
 			var option = options[optionIndex];
 			var optionPath = $"options[{optionIndex}]";
+
 			if (option.ValueKind != JsonValueKind.Object)
 			{
-				errors.Add(ConfigurationError(FieldErrorCodes.ConfigTypeInvalid, optionPath, "Each option must be an object."));
+				errors.Add(ConfigurationError(
+					FieldErrorCodes.ConfigTypeInvalid,
+					optionPath,
+					"Each option must be an object."));
+
 				continue;
 			}
 
 			ValidateOptionProperties(option, optionPath, errors);
+
 			var value = ReadRequiredString(option, "value", optionPath, errors);
+
 			ReadRequiredString(option, "label", optionPath, errors);
+
 			if (value is not null && optionValues.Add(value) == false)
 			{
 				errors.Add(ConfigurationError(
@@ -111,7 +130,8 @@ public sealed class DropdownFieldTypeDefinition : IFieldTypeDefinition
 		return errors;
 	}
 
-	public IReadOnlyList<FieldTypeValueError> ValidateValue(bool isPresent, JsonElement value, JsonElement configuration)
+	public IReadOnlyList<FieldTypeValueError> ValidateValue(
+		bool isPresent, JsonElement value, JsonElement configuration)
 	{
 		var errors = new List<FieldTypeValueError>();
 		var required = IsEnabled(configuration, "required");
@@ -127,7 +147,9 @@ public sealed class DropdownFieldTypeDefinition : IFieldTypeDefinition
 			return errors;
 		}
 
-		var allowedValues = ReadOptionValues(configuration);
+		var allowedValues =
+			ReadOptionValues(configuration);
+
 		if (multiple == true)
 		{
 			ValidateMultipleValue(value, required, allowedValues, errors);
@@ -160,7 +182,9 @@ public sealed class DropdownFieldTypeDefinition : IFieldTypeDefinition
 			return;
 		}
 
-		var selectedValues = new HashSet<string>(StringComparer.Ordinal);
+		var selectedValues =
+			new HashSet<string>(StringComparer.Ordinal);
+
 		foreach (var selectedValue in value.EnumerateArray())
 		{
 			if (selectedValue.ValueKind != JsonValueKind.String)
@@ -169,16 +193,25 @@ public sealed class DropdownFieldTypeDefinition : IFieldTypeDefinition
 				continue;
 			}
 
-			var selected = selectedValue.GetString() ?? string.Empty;
+			var selected =
+				selectedValue.GetString() ?? string.Empty;
+
 			if (selectedValues.Add(selected) == false)
 			{
-				errors.Add(new(SubmissionErrorCodes.FieldValueDuplicate, "Selected values must be unique."));
+				errors.Add(
+					new FieldTypeValueError(
+						SubmissionErrorCodes.FieldValueDuplicate,
+						"Selected values must be unique."));
+
 				continue;
 			}
 
 			if (allowedValues.Contains(selected) == false)
 			{
-				errors.Add(new(SubmissionErrorCodes.FieldValueNotAllowed, "The selected value is not available for this field."));
+				errors.Add(
+					new FieldTypeValueError(
+						SubmissionErrorCodes.FieldValueNotAllowed,
+						"The selected value is not available for this field."));
 			}
 		}
 	}
@@ -191,16 +224,24 @@ public sealed class DropdownFieldTypeDefinition : IFieldTypeDefinition
 	{
 		if (value.ValueKind != JsonValueKind.String)
 		{
-			errors.Add(new(SubmissionErrorCodes.FieldTypeInvalid, "The value must be a string."));
+			errors.Add(
+				new FieldTypeValueError(
+					SubmissionErrorCodes.FieldTypeInvalid,
+					"The value must be a string."));
+
 			return;
 		}
 
 		var selected = value.GetString() ?? string.Empty;
+
 		if (string.IsNullOrWhiteSpace(selected) == true)
 		{
 			if (required == true)
 			{
-				errors.Add(new(SubmissionErrorCodes.FieldRequired, "A value is required."));
+				errors.Add(
+					new FieldTypeValueError(
+						SubmissionErrorCodes.FieldRequired,
+						"A value is required."));
 			}
 
 			return;
@@ -208,7 +249,10 @@ public sealed class DropdownFieldTypeDefinition : IFieldTypeDefinition
 
 		if (allowedValues.Contains(selected) == false)
 		{
-			errors.Add(new(SubmissionErrorCodes.FieldValueNotAllowed, "The selected value is not available for this field."));
+			errors.Add(
+				new FieldTypeValueError(
+					SubmissionErrorCodes.FieldValueNotAllowed,
+					"The selected value is not available for this field."));
 		}
 	}
 
@@ -218,6 +262,7 @@ public sealed class DropdownFieldTypeDefinition : IFieldTypeDefinition
 		List<FieldTypeConfigurationError> errors)
 	{
 		var seen = new HashSet<string>(StringComparer.Ordinal);
+
 		foreach (var property in configuration.EnumerateObject())
 		{
 			if (seen.Add(property.Name) == false)
@@ -278,6 +323,7 @@ public sealed class DropdownFieldTypeDefinition : IFieldTypeDefinition
 				FieldErrorCodes.ConfigTypeInvalid,
 				$"{optionPath}.{propertyName}",
 				$"Option {propertyName} must be a non-empty string."));
+
 			return null;
 		}
 
@@ -286,8 +332,11 @@ public sealed class DropdownFieldTypeDefinition : IFieldTypeDefinition
 
 	private static HashSet<string> ReadOptionValues(JsonElement configuration)
 	{
-		var values = new HashSet<string>(StringComparer.Ordinal);
-		if (configuration.TryGetProperty("options", out var options) == false || options.ValueKind != JsonValueKind.Array)
+		var values =
+			new HashSet<string>(StringComparer.Ordinal);
+
+		if (configuration.TryGetProperty("options", out var options) == false
+			|| options.ValueKind != JsonValueKind.Array)
 		{
 			return values;
 		}
@@ -299,6 +348,7 @@ public sealed class DropdownFieldTypeDefinition : IFieldTypeDefinition
 				optionValue.ValueKind == JsonValueKind.String)
 			{
 				var optionText = optionValue.GetString();
+
 				if (string.IsNullOrWhiteSpace(optionText) == false)
 				{
 					values.Add(optionText);
@@ -323,10 +373,11 @@ public sealed class DropdownFieldTypeDefinition : IFieldTypeDefinition
 		if (configuration.TryGetProperty(propertyName, out var propertyValue) &&
 			propertyValue.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
 		{
-			errors.Add(ConfigurationError(
-				FieldErrorCodes.ConfigTypeInvalid,
-				propertyName,
-				$"{propertyName} must be a boolean."));
+			errors.Add(
+				ConfigurationError(
+					FieldErrorCodes.ConfigTypeInvalid,
+					propertyName,
+					$"{propertyName} must be a boolean."));
 		}
 	}
 
@@ -337,7 +388,9 @@ public sealed class DropdownFieldTypeDefinition : IFieldTypeDefinition
 
 	private static JsonElement ParseElement(string json)
 	{
-		using var document = JsonDocument.Parse(json);
+		using var document =
+			JsonDocument.Parse(json);
+
 		return document.RootElement.Clone();
 	}
 }

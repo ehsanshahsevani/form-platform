@@ -6,3 +6,8 @@ insert_final_newline = true
 indent_style = space
 indent_size = 4
 [*.cs]
+indent_style = space
+indent_size = 4
+
+[src/Modules/Forms/FormPlatform.Modules.Forms.Application/Fields/*.cs]
+indent_style = tab
