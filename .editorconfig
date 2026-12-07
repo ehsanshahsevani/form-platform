@@ -11,3 +11,6 @@ indent_size = 4
 
 [src/Modules/Forms/FormPlatform.Modules.Forms.Application/Fields/*.cs]
 indent_style = tab
+
+[src/Modules/Forms/FormPlatform.Modules.Forms.Application/Schema/*.cs]
+indent_style = tab

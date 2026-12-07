@@ -176,7 +176,10 @@ public sealed class DropdownFieldTypeDefinition : IFieldTypeDefinition
 		{
 			if (required == true)
 			{
-				errors.Add(new(SubmissionErrorCodes.FieldRequired, "At least one value is required."));
+				errors.Add(
+					new FieldTypeValueError(
+						SubmissionErrorCodes.FieldRequired,
+						"At least one value is required."));
 			}
 
 			return;
@@ -189,7 +192,11 @@ public sealed class DropdownFieldTypeDefinition : IFieldTypeDefinition
 		{
 			if (selectedValue.ValueKind != JsonValueKind.String)
 			{
-				errors.Add(new(SubmissionErrorCodes.FieldTypeInvalid, "Every selected value must be a string."));
+				errors.Add(
+					new FieldTypeValueError(
+						SubmissionErrorCodes.FieldTypeInvalid,
+						"Every selected value must be a string."));
+						
 				continue;
 			}
 

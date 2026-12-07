@@ -33,6 +33,19 @@ errors.Add(
 		"Each option must be an object."));
 ```
 
+وقتی فراخوانی چندخطی، شیء جدیدی را هم می‌سازد، فراخوانی بیرونی و سازندهٔ شیء را جدا و تو‌در‌تو بنویسید. در این حالت نوع سازنده را صریح بنویسید تا ساختار و نوع مقدار در نگاه اول روشن باشد:
+
+```csharp
+if (sectionIds.Add(section.Id) == false)
+{
+	errors.Add(
+		new SchemaValidationIssue(
+			SchemaErrorCodes.SectionIdDuplicate,
+			$"{sectionPath}.id",
+			"Section IDs must be unique within a schema."));
+}
+```
+
 نمونهٔ عبارت چندخطی و جداسازی مراحل منطقی:
 
 ```csharp
