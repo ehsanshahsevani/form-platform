@@ -1,18 +1,48 @@
 # Architecture
 
-FormPlatform remains a modular monolith. The API is the composition root; Forms owns its domain rules, use cases, contracts, and SQL Server persistence.
+FormPlatform remains a modular monolith. The API is the composition root; each module owns its domain rules, use cases, contracts, and SQL Server persistence.
 
 ```mermaid
 graph TD
-  API[API Host] --> App[Forms Application]
-  API --> Infra[Forms Infrastructure]
+  API[API Host]
+  IdentityApp[Identity Application]
+  IdentityInfra[Identity Infrastructure]
+  IdentityApp --> IdentityDomain[Identity Domain]
+  IdentityApp --> IdentityContracts[Identity Contracts]
+  TenantApp[TenantManagement Application]
+  TenantInfra[TenantManagement Infrastructure]
+  TenantApp --> TenantDomain[TenantManagement Domain]
+  TenantApp --> TenantContracts[TenantManagement Contracts]
+  TenantApp --> IdentityContracts
+  IntegrationApp[Integration Application]
+  IntegrationInfra[Integration Infrastructure]
+  IntegrationApp --> IntegrationDomain[Integration Domain]
+  IntegrationApp --> IntegrationContracts[Integration Contracts]
+  IntegrationApp --> TenantContracts
+  API --> IdentityApp
+  API --> IdentityInfra
+  API --> TenantApp
+  API --> TenantInfra
+  API --> IntegrationApp
+  API --> IntegrationInfra
+  App[Forms Application]
+  Infra[Forms Infrastructure]
+  API --> App
+  API --> Infra
   API --> Contracts[Forms Contracts]
+  IdentityInfra --> IdentityApp
+  IdentityInfra --> IdentityDomain
+  TenantInfra --> TenantApp
+  TenantInfra --> TenantDomain
+  IntegrationInfra --> IntegrationApp
+  IntegrationInfra --> IntegrationDomain
   App --> Domain[Forms Domain]
   App --> AppAbs[Application Abstractions]
   App --> DomainAbs[Domain Abstractions]
   Infra --> App
   Infra --> Domain
   Infra --> AppAbs
+  Infra --> TenantContracts
   Domain --> DomainAbs
 ```
 
@@ -21,8 +51,11 @@ graph TD
 - Domain depends on Domain Abstractions only. It has no EF Core, ASP.NET Core, or Infrastructure references.
 - Application owns use-case orchestration and repository contracts. It depends on Domain, Forms Contracts, and the two neutral abstraction projects. Its DI extension uses only `Microsoft.Extensions.DependencyInjection.Abstractions`.
 - Infrastructure implements `IFormsRepository`. EF Core and SQL Server mapping stay inside this project. Provider-specific rowversion columns are shadow properties configured here, so Domain has no SQL Server concurrency type.
-- The API composes modules, applies tenant checks, maps application errors to HTTP responses, and logs unexpected exceptions without returning exception details.
-- `ITenantContext` lives in Application Abstractions because application operations require it. The header implementation is registered only in Development. Other environments receive an unresolved context, and Forms routes reject those requests until production tenant resolution is connected.
+- The API composes Forms, Identity, TenantManagement, and Integration modules, applies authentication and tenant checks, maps application errors to HTTP responses, and logs unexpected exceptions without returning exception details.
+- Identity and TenantManagement have Domain, Application, and Contracts projects. Identity has no dependency on TenantManagement. TenantManagement Application may consume Identity Contracts for management session and token boundaries.
+- Integration has separate Domain, Application, and Contracts projects. It depends on TenantManagement Contracts only to validate Tenant availability; it has no dependency on Identity, Forms, Runtime, or Submission implementations.
+- `ITenantContext` lives in Application Abstractions because application operations require it. The header implementation is registered only in Development. Production resolves the signed Tenant claim and checks active membership through TenantManagement persistence.
+- `ITenantMembershipReader` is owned by TenantManagement Contracts. TenantManagement Infrastructure implements the reader, which is used for authenticated membership checks and available-Tenant selection.
 
 ## Tenant and persistence boundaries
 
@@ -41,6 +74,10 @@ The old unversioned flat JSON shape is treated as schema version 1, matching the
 ## Extending persistence
 
 SQL Server is the only provider currently configured. To add another provider later, implement `IFormsRepository` in an Infrastructure adapter, add that provider's configuration and concurrency mapping there, and keep Domain and Application provider-neutral. Persistence tests should run against that provider's actual relational database; do not use EF InMemory to claim relational guarantees.
+
+## Identity, TenantManagement, and Integration foundations
+
+Identity represents only internal management users. External respondents do not need FormPlatform accounts. Identity, TenantManagement, and Integration now provide authentication endpoints, JWT validation/signing, EF Core persistence, and independent migrations. A management token may be tenant-scoped with one `tenant_id` or platform-scoped without one. Integration access distinguishes public anonymous forms from forms requiring a validated respondent identity. Live database migration, HTTP, and End-to-End behavior remain unverified in this environment. See the bilingual [Identity architecture](Identity-Architecture.fa.md), [TenantManagement architecture](TenantManagement-Architecture.fa.md), [Integration architecture](Integration-Architecture.fa.md), [authentication flow](Authentication-Flow.fa.md), [token contract](Token-Contract.fa.md), [dependency rules](Module-Dependencies.fa.md), and [ADR-015](adr/ADR-015-identity-and-tenant-context.fa.md).
 
 ## Adding a module
 
