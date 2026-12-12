@@ -7,19 +7,21 @@ on:
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     env:
       CI: "true"
-      FORMPLATFORM_SQLSERVER: "Server=localhost,1433;User ID=sa;Password=FormPlatform!Ci2026;Encrypt=True;TrustServerCertificate=True;Connect Timeout=30"
+      FORMPLATFORM_SQLSERVER: "Server=localhost,1433;User ID=sa;Password=${{ secrets.FORMPLATFORM_SQLSERVER_PASSWORD }};Encrypt=True;TrustServerCertificate=True;Connect Timeout=30"
     services:
       sqlserver:
         image: mcr.microsoft.com/mssql/server:2022-latest
         env:
           ACCEPT_EULA: "Y"
-          MSSQL_SA_PASSWORD: "FormPlatform!Ci2026"
+          MSSQL_SA_PASSWORD: "${{ secrets.FORMPLATFORM_SQLSERVER_PASSWORD }}"
         ports:
           - 1433:1433
         options: >-
-          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'FormPlatform!Ci2026' -C -Q 'SELECT 1' || exit 1"
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 20
