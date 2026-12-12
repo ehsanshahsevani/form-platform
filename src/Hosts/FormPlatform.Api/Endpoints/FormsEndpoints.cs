@@ -8,9 +8,16 @@ namespace FormPlatform.Api.Endpoints;
 
 internal static class FormsEndpoints
 {
-	public static IEndpointRouteBuilder MapFormsEndpoints(this IEndpointRouteBuilder endpoints)
+	public static IEndpointRouteBuilder MapFormsEndpoints(
+		this IEndpointRouteBuilder endpoints,
+		IHostEnvironment environment)
 	{
 		var forms = endpoints.MapTenantGroup("/api/v1/forms");
+		forms.AddEndpointFilter(TenantAdminEndpointFilter.InvokeAsync);
+		if (environment.IsDevelopment() == false)
+		{
+			forms.RequireAuthorization("management");
+		}
 
 		forms.MapPost("", CreateFormAsync);
 		forms.MapGet("", ListFormsAsync);
@@ -66,7 +73,11 @@ internal static class FormsEndpoints
 		IFormsService service,
 		CancellationToken cancellationToken)
 	{
-		var result = await service.CreateVersionAsync(formId, request.Schema, cancellationToken);
+		var result = await service.CreateVersionAsync(
+			formId,
+			request.Schema,
+			request.AccessMode,
+			cancellationToken);
 		return ApiResultMapper.Map(result, CreateVersionResponse);
 	}
 

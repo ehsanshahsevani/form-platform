@@ -1,6 +1,7 @@
 using FormPlatform.Application.Abstractions.Tenancy;
 using FormPlatform.Infrastructure.Tenancy;
 using FormPlatform.Infrastructure.Tenancy.Development;
+using FormPlatform.TenantManagement.Contracts;
 
 namespace FormPlatform.Api;
 

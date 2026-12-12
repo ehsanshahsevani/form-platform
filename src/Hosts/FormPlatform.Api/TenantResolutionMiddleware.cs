@@ -4,9 +4,22 @@ namespace FormPlatform.Api;
 
 internal sealed class TenantResolutionMiddleware(RequestDelegate next)
 {
-	public async Task InvokeAsync(HttpContext context, ITenantResolver resolver, ScopedTenantContext tenantContext)
+	public async Task InvokeAsync(
+		HttpContext context,
+		ITenantResolver resolver,
+		ExternalRuntimeTenantResolver externalRuntimeResolver,
+		ScopedTenantContext tenantContext)
 	{
-		var resolution = await resolver.ResolveAsync(context.RequestAborted);
+		TenantResolutionResult resolution;
+		if (context.User.FindFirst("token_purpose")?.Value == "external_respondent")
+		{
+			resolution = await externalRuntimeResolver.ResolveAsync(context.User, context.RequestAborted);
+		}
+		else
+		{
+			resolution = await resolver.ResolveAsync(context.RequestAborted);
+		}
+
 		tenantContext.Set(resolution);
 		await next(context);
 	}

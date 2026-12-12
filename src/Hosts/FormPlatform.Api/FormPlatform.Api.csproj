@@ -3,7 +3,16 @@
 		<ProjectReference Include="../../Modules/Forms/FormPlatform.Modules.Forms.Application/FormPlatform.Modules.Forms.Application.csproj"/>
 		<ProjectReference Include="../../Modules/Forms/FormPlatform.Modules.Forms.Infrastructure/FormPlatform.Modules.Forms.Infrastructure.csproj"/>
 		<ProjectReference Include="../../Modules/Forms/FormPlatform.Modules.Forms.Contracts/FormPlatform.Modules.Forms.Contracts.csproj"/>
+		<ProjectReference Include="../../Modules/Identity/FormPlatform.Identity.Infrastructure/FormPlatform.Identity.Infrastructure.csproj"/>
+		<ProjectReference Include="../../Modules/TenantManagement/FormPlatform.TenantManagement.Application/FormPlatform.TenantManagement.Application.csproj"/>
+		<ProjectReference Include="../../Modules/TenantManagement/FormPlatform.TenantManagement.Infrastructure/FormPlatform.TenantManagement.Infrastructure.csproj"/>
+		<ProjectReference Include="../../Modules/Integration/FormPlatform.Integration.Application/FormPlatform.Integration.Application.csproj"/>
+		<ProjectReference Include="../../Modules/Integration/FormPlatform.Integration.Infrastructure/FormPlatform.Integration.Infrastructure.csproj"/>
+		<ProjectReference Include="../../Modules/TenantManagement/FormPlatform.TenantManagement.Contracts/FormPlatform.TenantManagement.Contracts.csproj"/>
 		<PackageReference Include="Swashbuckle.AspNetCore"/><PackageReference Include="Microsoft.AspNetCore.OpenApi"/>
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all"/>
+	</ItemGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="FormPlatform.Api.IntegrationTests" />
 	</ItemGroup>
 </Project>
