@@ -35,6 +35,10 @@ membership in the tenant.
 
 ## Consequences
 
-This records formal, trackable technical debt. Identity and TenantManagement
-must implement `ITenantResolver`. Integration tests must cover successful and
-failed resolution, including cross-tenant access.
+This records formal, trackable technical debt. The API composition must connect
+an authenticated Platform User and the active Tenant context to a real
+TenantManagement membership reader. Identity owns authentication, while
+TenantManagement owns membership checks; neither module should implement the
+shared resolver by taking ownership of the other module's responsibility.
+Integration tests must cover successful and failed resolution, including
+cross-tenant access.
