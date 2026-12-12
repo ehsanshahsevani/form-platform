@@ -14,10 +14,10 @@ public sealed class ProductionTenantTests : IClassFixture<ProductionApiFactory>
 	}
 
 	[Fact]
-	public async Task Header_tenant_is_not_resolved_outside_development()
+	public async Task Tenant_header_does_not_make_management_api_anonymous_in_production()
 	{
 		_client.DefaultRequestHeaders.Add("X-Tenant-Id", Guid.NewGuid().ToString());
 		var response = await _client.GetAsync("/api/v1/forms", CancellationToken.None);
-		Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+		Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
 	}
 }

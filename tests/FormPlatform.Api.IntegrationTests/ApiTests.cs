@@ -1,8 +1,11 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Claims;
 using System.Text.Json;
 using FormPlatform.Application.Abstractions;
+using FormPlatform.Identity.Contracts;
 using FormPlatform.Modules.Forms.Application;
 using FormPlatform.Modules.Forms.Contracts;
 using FormPlatform.Modules.Forms.Contracts.Errors;
@@ -20,9 +23,11 @@ namespace FormPlatform.Api.IntegrationTests;
 public sealed class ApiTests : IClassFixture<ApiFactory>
 {
 	private readonly HttpClient _client;
+	private readonly ApiFactory _factory;
 
 	public ApiTests(ApiFactory factory)
 	{
+		_factory = factory;
 		_client = factory.CreateClient();
 	}
 
@@ -52,6 +57,59 @@ public sealed class ApiTests : IClassFixture<ApiFactory>
 		var response = await _client.GetAsync("/swagger/v1/swagger.json", ct);
 
 		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+		using var swagger = await JsonDocument.ParseAsync(
+			await response.Content.ReadAsStreamAsync(ct),
+			cancellationToken: ct);
+		var paths = swagger.RootElement.GetProperty("paths");
+		var publicRuntime = paths
+			.GetProperty("/api/v1/public/runtime/forms/{formId}/versions/{versionId}")
+			.GetProperty("get");
+		var authenticatedRuntime = paths
+			.GetProperty("/api/v1/runtime/forms/{formId}/versions/{versionId}")
+			.GetProperty("get");
+
+		Assert.False(publicRuntime.TryGetProperty("security", out _));
+		Assert.True(authenticatedRuntime.TryGetProperty("security", out _));
+		var parameters = authenticatedRuntime.GetProperty("parameters")
+			.EnumerateArray()
+			.Select(parameter => parameter.GetProperty("name").GetString())
+			.ToArray();
+		Assert.Contains("X-Integration-Id", parameters);
+		Assert.Contains("X-Integration-Audience", parameters);
+	}
+
+	[Fact]
+	public async Task Runtime_token_cannot_access_management_endpoints()
+	{
+		var nowUtc = DateTime.UtcNow;
+		var signer = _factory.Services.GetRequiredService<IJwtAccessTokenSigner>();
+		var claims = new Claim[]
+		{
+			new("sub", Guid.NewGuid().ToString()),
+			new("tenant_id", Guid.NewGuid().ToString()),
+			new("integration_id", Guid.NewGuid().ToString()),
+			new("token_purpose", "external_respondent")
+		};
+		var accessToken = await signer.IssueRuntimeTokenAsync(
+			new JwtAccessTokenRequest(
+				"FormPlatform.Runtime",
+				claims,
+				nowUtc,
+				nowUtc.AddMinutes(5)),
+			CancellationToken.None);
+		using var currentUserRequest = new HttpRequestMessage(
+			HttpMethod.Get,
+			"/api/v1/identity/me");
+		currentUserRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+		using var platformTenantsRequest = new HttpRequestMessage(
+			HttpMethod.Get,
+			"/api/v1/platform/tenants");
+		platformTenantsRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+		using var currentUser = await _client.SendAsync(currentUserRequest, CancellationToken.None);
+		using var platformTenants = await _client.SendAsync(platformTenantsRequest, CancellationToken.None);
+
+		Assert.Equal(HttpStatusCode.Forbidden, currentUser.StatusCode);
+		Assert.Equal(HttpStatusCode.Forbidden, platformTenants.StatusCode);
 	}
 
 	[Fact]
@@ -279,6 +337,93 @@ public sealed class ApiTests : IClassFixture<ApiFactory>
 	}
 
 	[Fact]
+	public async Task Public_runtime_allows_anonymous_reads_and_submissions_without_accepting_identity_from_request()
+	{
+		var ct = CancellationToken.None;
+		var tenantId = Guid.NewGuid();
+		_client.DefaultRequestHeaders.Remove("X-Tenant-Id");
+		_client.DefaultRequestHeaders.Add("X-Tenant-Id", tenantId.ToString());
+
+		var formResponse = await _client.PostAsJsonAsync(
+			"/api/v1/forms",
+			new CreateFormRequest($"public-{Guid.NewGuid():N}", "Public form", null),
+			ct);
+		Assert.Equal(HttpStatusCode.Created, formResponse.StatusCode);
+		var form = await formResponse.Content.ReadFromJsonAsync<FormResponse>(cancellationToken: ct);
+		Assert.NotNull(form);
+
+		const string schema = """
+			{
+			  "schemaVersion": 2,
+			  "metadata": {},
+			  "pages": [
+			    {
+			      "id": "page",
+			      "title": "Public form",
+			      "sections": [
+			        {
+			          "id": "section",
+			          "title": "Details",
+			          "fields": [
+			            {
+			              "id": "name-field",
+			              "type": "standard.text",
+			              "name": "name",
+			              "label": "Name",
+			              "configVersion": 1,
+			              "config": { "required": true }
+			            }
+			          ]
+			        }
+			      ]
+			    }
+			  ]
+			}
+			""";
+		var versionResponse = await _client.PostAsJsonAsync(
+			$"/api/v1/forms/{form.Id}/versions",
+			new CreateVersionRequest(schema, "Public"),
+			ct);
+		Assert.Equal(HttpStatusCode.Created, versionResponse.StatusCode);
+		var version = await versionResponse.Content.ReadFromJsonAsync<VersionResponse>(cancellationToken: ct);
+		Assert.NotNull(version);
+		var publishResponse = await _client.PostAsync(
+			$"/api/v1/forms/{form.Id}/versions/{version.Id}/publish",
+			null,
+			ct);
+		Assert.Equal(HttpStatusCode.OK, publishResponse.StatusCode);
+
+		_client.DefaultRequestHeaders.Remove("X-Tenant-Id");
+		var runtimeFormRoute = $"/api/v1/public/runtime/forms/{form.Id}/versions/{version.Id}";
+		var runtimeResponse = await _client.GetAsync(runtimeFormRoute, ct);
+		Assert.Equal(HttpStatusCode.OK, runtimeResponse.StatusCode);
+
+		using var submissionRequest = new StringContent(
+			"""
+			{
+			  "data": { "name": "Ada" },
+			  "externalSubjectId": "forged-subject",
+			  "integrationId": "00000000-0000-0000-0000-000000000001",
+			  "issuer": "forged-issuer"
+			}
+			""",
+			System.Text.Encoding.UTF8,
+			"application/json");
+		var submissionResponse = await _client.PostAsync(
+			$"/api/v1/public/runtime/forms/{form.Id}/versions/{version.Id}/submissions",
+			submissionRequest,
+			ct);
+		Assert.Equal(HttpStatusCode.Created, submissionResponse.StatusCode);
+		var submission = await submissionResponse.Content.ReadFromJsonAsync<SubmissionResponse>(
+			cancellationToken: ct);
+		Assert.NotNull(submission);
+		Assert.Equal("{\"name\":\"Ada\"}", submission.Data.GetRawText());
+		Assert.Null(submission.ExternalSubjectId);
+		Assert.Null(submission.IntegrationId);
+		Assert.Null(submission.Issuer);
+	}
+
+	[Fact]
 	public async Task Submissions_require_a_published_version_round_trip_data_and_respect_tenant_scope()
 	{
 		var ct = CancellationToken.None;
@@ -339,13 +484,13 @@ public sealed class ApiTests : IClassFixture<ApiFactory>
 			""";
 		var versionResponse = await _client.PostAsJsonAsync(
 			$"/api/v1/forms/{form.Id}/versions",
-			new CreateVersionRequest(schema),
+			new CreateVersionRequest(schema, "Public"),
 			ct);
 		Assert.Equal(HttpStatusCode.Created, versionResponse.StatusCode);
 		var version = await versionResponse.Content.ReadFromJsonAsync<VersionResponse>(cancellationToken: ct);
 		Assert.NotNull(version);
-		var submissionRoute = $"/api/v1/runtime/forms/{form.Id}/versions/{version.Id}/submissions";
-		var runtimeFormRoute = $"/api/v1/runtime/forms/{form.Id}/versions/{version.Id}";
+		var submissionRoute = $"/api/v1/public/runtime/forms/{form.Id}/versions/{version.Id}/submissions";
+		var runtimeFormRoute = $"/api/v1/public/runtime/forms/{form.Id}/versions/{version.Id}";
 
 		var draftRuntimeForm = await _client.GetAsync(runtimeFormRoute, ct);
 		Assert.Equal(HttpStatusCode.NotFound, draftRuntimeForm.StatusCode);
@@ -354,7 +499,7 @@ public sealed class ApiTests : IClassFixture<ApiFactory>
 			submissionRoute,
 			new { data = new { name = "Draft attempt" } },
 			ct);
-		Assert.Equal(HttpStatusCode.Conflict, draftSubmission.StatusCode);
+		Assert.Equal(HttpStatusCode.NotFound, draftSubmission.StatusCode);
 
 		var publishResponse = await _client.PostAsync(
 			$"/api/v1/forms/{form.Id}/versions/{version.Id}/publish",
@@ -447,9 +592,10 @@ public sealed class ApiTests : IClassFixture<ApiFactory>
 		Assert.NotNull(submission);
 		Assert.Equal("{\"fullName\":\"Ada Lovelace\",\"age\":35,\"nickname\":null}", submission.Data.GetRawText());
 
-		var read = await _client.GetFromJsonAsync<SubmissionResponse>($"/api/v1/runtime/submissions/{submission.Id}", ct);
-		Assert.NotNull(read);
-		Assert.Equal(submission.Data.GetRawText(), read.Data.GetRawText());
+		var anonymousSubmissionRead = await _client.GetAsync(
+			$"/api/v1/runtime/submissions/{submission.Id}",
+			ct);
+		Assert.Equal(HttpStatusCode.Unauthorized, anonymousSubmissionRead.StatusCode);
 		var submissionsStream = await _client.GetStreamAsync(
 			$"/api/v1/forms/{form.Id}/submissions",
 			ct);
@@ -463,9 +609,9 @@ public sealed class ApiTests : IClassFixture<ApiFactory>
 		var crossTenantSubmission = await _client.GetAsync(
 			$"/api/v1/runtime/submissions/{submission.Id}",
 			ct);
-		Assert.Equal(HttpStatusCode.NotFound, crossTenantSubmission.StatusCode);
+		Assert.Equal(HttpStatusCode.Unauthorized, crossTenantSubmission.StatusCode);
 		var crossTenantRuntimeForm = await _client.GetAsync(runtimeFormRoute, ct);
-		Assert.Equal(HttpStatusCode.NotFound, crossTenantRuntimeForm.StatusCode);
+		Assert.Equal(HttpStatusCode.OK, crossTenantRuntimeForm.StatusCode);
 
 		var crossTenantList = await _client.GetAsync(
 			$"/api/v1/forms/{form.Id}/submissions",

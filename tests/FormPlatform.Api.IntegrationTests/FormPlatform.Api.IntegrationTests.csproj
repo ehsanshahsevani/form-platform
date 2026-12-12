@@ -12,5 +12,6 @@
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="../../src/BuildingBlocks/FormPlatform.Domain.Abstractions/FormPlatform.Domain.Abstractions.csproj" />
+		<ProjectReference Include="../../src/Modules/TenantManagement/FormPlatform.TenantManagement.Contracts/FormPlatform.TenantManagement.Contracts.csproj" />
 	</ItemGroup>
 </Project>

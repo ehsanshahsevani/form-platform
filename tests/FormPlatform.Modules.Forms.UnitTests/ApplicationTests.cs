@@ -105,6 +105,22 @@ public sealed class ApplicationTests
             return Task.FromResult<IReadOnlyList<Form>>(forms);
         }
 
+        public Task<FormVersion?> GetPublishedPublicVersionAsync(
+            Guid formId,
+            Guid versionId,
+            CancellationToken cancellationToken)
+        {
+            var version = Forms
+                .Where(form => form.Id == formId)
+                .Where(form => form.Status == FormStatus.Active)
+                .SelectMany(form => form.Versions)
+                .Where(item => item.Id == versionId)
+                .Where(item => item.Status == FormVersionStatus.Published)
+                .Where(item => item.AccessMode == FormAccessMode.Public)
+                .SingleOrDefault();
+            return Task.FromResult(version);
+        }
+
         public Task SaveChangesAsync(CancellationToken cancellationToken)
         {
             return Task.CompletedTask;

@@ -34,6 +34,56 @@ public sealed class FormTests
 	}
 
 	[Fact]
+	public void Draft_version_defaults_to_authenticated_integration_access()
+	{
+		var version = CreateForm().CreateDraftVersion(Now);
+
+		Assert.Equal(FormAccessMode.AuthenticatedIntegration, version.AccessMode);
+	}
+
+	[Fact]
+	public void Draft_version_can_be_created_as_public()
+	{
+		var version = CreateForm().CreateDraftVersion(Now, FormAccessMode.Public);
+
+		Assert.Equal(FormAccessMode.Public, version.AccessMode);
+	}
+
+	[Fact]
+	public void Publishing_form_lifecycle_can_mark_form_active()
+	{
+		var form = CreateForm();
+
+		form.Activate(Now.AddMinutes(1));
+
+		Assert.Equal(FormStatus.Active, form.Status);
+		Assert.Equal(Now.AddMinutes(1), form.UpdatedAtUtc);
+	}
+
+	[Fact]
+	public void Archived_form_cannot_be_activated()
+	{
+		var archivedForm = Form.Create(
+			Guid.NewGuid(),
+			"contact",
+			"Contact",
+			null,
+			FormStatus.Archived,
+			Now);
+
+		Assert.Throws<InvalidOperationException>(() => archivedForm.Activate(Now.AddMinutes(1)));
+	}
+
+	[Fact]
+	public void Draft_version_rejects_unknown_access_mode()
+	{
+		var form = CreateForm();
+
+		Assert.Throws<ArgumentOutOfRangeException>(
+			() => form.CreateDraftVersion(Now, (FormAccessMode)99));
+	}
+
+	[Fact]
 	public void Draft_schema_can_be_modified()
 	{
 		var version = CreateForm().CreateDraftVersion(Now);

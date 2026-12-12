@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <ProjectReference Include="../../src/Modules/Integration/FormPlatform.Integration.Domain/FormPlatform.Integration.Domain.csproj" />
+    <ProjectReference Include="../../src/Modules/Integration/FormPlatform.Integration.Contracts/FormPlatform.Integration.Contracts.csproj" />
+    <ProjectReference Include="../../src/Modules/Integration/FormPlatform.Integration.Application/FormPlatform.Integration.Application.csproj" />
+    <ProjectReference Include="../../src/Modules/Integration/FormPlatform.Integration.Infrastructure/FormPlatform.Integration.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>
