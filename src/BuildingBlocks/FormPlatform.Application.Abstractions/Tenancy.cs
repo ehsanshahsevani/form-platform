@@ -14,42 +14,13 @@ public enum TenantResolutionSource
 	DevelopmentHeader = 1,
 	AuthenticatedClaim = 2,
 	AuthenticatedSession = 3,
-	PublicFormToken = 4
+	PublicFormToken = 4,
+	AuthenticatedIntegration = 5
 }
 
 public interface ITenantResolver
 {
 	Task<TenantResolutionResult> ResolveAsync(CancellationToken cancellationToken);
-}
-
-public interface ITenantMembershipReader
-{
-	Task<TenantMembershipResult> ReadMembershipAsync(Guid tenantId, Guid userId, CancellationToken cancellationToken);
-}
-
-public sealed record TenantMembershipResult
-{
-	private TenantMembershipResult(bool isSuccess, TenantResolutionFailureReason? failureReason, string? description)
-	{
-		IsSuccess = isSuccess;
-		FailureReason = failureReason;
-		Description = description;
-	}
-
-	public bool IsSuccess { get; }
-	public TenantResolutionFailureReason? FailureReason { get; }
-	public string? Description { get; }
-
-	public static TenantMembershipResult Member()
-	{
-		return new TenantMembershipResult(true, null, null);
-	}
-
-	public static TenantMembershipResult Failure(TenantResolutionFailureReason reason, string description)
-	{
-		ArgumentException.ThrowIfNullOrWhiteSpace(description);
-		return new(false, reason, description);
-	}
 }
 
 public sealed record TenantResolutionResult
