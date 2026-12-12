@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../FormPlatform.Integration.Domain/FormPlatform.Integration.Domain.csproj" />
+    <ProjectReference Include="../FormPlatform.Integration.Contracts/FormPlatform.Integration.Contracts.csproj" />
+    <ProjectReference Include="../FormPlatform.Integration.Application/FormPlatform.Integration.Application.csproj" />
+    <ProjectReference Include="../../TenantManagement/FormPlatform.TenantManagement.Contracts/FormPlatform.TenantManagement.Contracts.csproj" />
+    <ProjectReference Include="../../TenantManagement/FormPlatform.TenantManagement.Application/FormPlatform.TenantManagement.Application.csproj" />
+    <ProjectReference Include="../../Identity/FormPlatform.Identity.Contracts/FormPlatform.Identity.Contracts.csproj" />
+    <ProjectReference Include="../../../BuildingBlocks/FormPlatform.Application.Abstractions/FormPlatform.Application.Abstractions.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
+  </ItemGroup>
+</Project>
