@@ -14,8 +14,29 @@
     <Project Path="src/Modules/Forms/FormPlatform.Modules.Forms.Domain/FormPlatform.Modules.Forms.Domain.csproj" />
     <Project Path="src/Modules/Forms/FormPlatform.Modules.Forms.Infrastructure/FormPlatform.Modules.Forms.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Identity/">
+    <Project Path="src/Modules/Identity/FormPlatform.Identity.Domain/FormPlatform.Identity.Domain.csproj" />
+    <Project Path="src/Modules/Identity/FormPlatform.Identity.Contracts/FormPlatform.Identity.Contracts.csproj" />
+    <Project Path="src/Modules/Identity/FormPlatform.Identity.Application/FormPlatform.Identity.Application.csproj" />
+    <Project Path="src/Modules/Identity/FormPlatform.Identity.Infrastructure/FormPlatform.Identity.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Integration/">
+    <Project Path="src/Modules/Integration/FormPlatform.Integration.Domain/FormPlatform.Integration.Domain.csproj" />
+    <Project Path="src/Modules/Integration/FormPlatform.Integration.Contracts/FormPlatform.Integration.Contracts.csproj" />
+    <Project Path="src/Modules/Integration/FormPlatform.Integration.Application/FormPlatform.Integration.Application.csproj" />
+    <Project Path="src/Modules/Integration/FormPlatform.Integration.Infrastructure/FormPlatform.Integration.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/TenantManagement/">
+    <Project Path="src/Modules/TenantManagement/FormPlatform.TenantManagement.Domain/FormPlatform.TenantManagement.Domain.csproj" />
+    <Project Path="src/Modules/TenantManagement/FormPlatform.TenantManagement.Contracts/FormPlatform.TenantManagement.Contracts.csproj" />
+    <Project Path="src/Modules/TenantManagement/FormPlatform.TenantManagement.Application/FormPlatform.TenantManagement.Application.csproj" />
+    <Project Path="src/Modules/TenantManagement/FormPlatform.TenantManagement.Infrastructure/FormPlatform.TenantManagement.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/FormPlatform.Api.IntegrationTests/FormPlatform.Api.IntegrationTests.csproj" />
     <Project Path="tests/FormPlatform.Modules.Forms.UnitTests/FormPlatform.Modules.Forms.UnitTests.csproj" />
+    <Project Path="tests/FormPlatform.Identity.UnitTests/FormPlatform.Identity.UnitTests.csproj" />
+    <Project Path="tests/FormPlatform.Integration.UnitTests/FormPlatform.Integration.UnitTests.csproj" />
+    <Project Path="tests/FormPlatform.TenantManagement.UnitTests/FormPlatform.TenantManagement.UnitTests.csproj" />
   </Folder>
 </Solution>
