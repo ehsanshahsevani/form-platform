@@ -1,0 +1,8 @@
+namespace FormPlatform.TenantManagement.Domain;
+
+public enum TenantStatus
+{
+	Active = 1,
+	Suspended = 2,
+	Archived = 3
+}

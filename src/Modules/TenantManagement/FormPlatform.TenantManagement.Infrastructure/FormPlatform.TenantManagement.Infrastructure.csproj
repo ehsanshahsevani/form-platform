@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../FormPlatform.TenantManagement.Domain/FormPlatform.TenantManagement.Domain.csproj" />
+    <ProjectReference Include="../FormPlatform.TenantManagement.Contracts/FormPlatform.TenantManagement.Contracts.csproj" />
+    <ProjectReference Include="../FormPlatform.TenantManagement.Application/FormPlatform.TenantManagement.Application.csproj" />
+    <ProjectReference Include="../../Identity/FormPlatform.Identity.Contracts/FormPlatform.Identity.Contracts.csproj" />
+    <ProjectReference Include="../../Identity/FormPlatform.Identity.Application/FormPlatform.Identity.Application.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+</Project>
