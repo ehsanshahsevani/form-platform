@@ -13,6 +13,10 @@ internal sealed class FormVersionConfiguration : IEntityTypeConfiguration<FormVe
 			"([Status] = 0 AND [PublishedAtUtc] IS NULL) OR ([Status] IN (1, 2) AND [PublishedAtUtc] IS NOT NULL)"));
 		builder.HasKey(version => version.Id);
 		builder.Property(version => version.Schema).HasColumnType("nvarchar(max)").IsRequired();
+		builder.Property(version => version.AccessMode)
+			.HasDefaultValue(FormAccessMode.AuthenticatedIntegration)
+			.HasSentinel((FormAccessMode)0)
+			.IsRequired();
 		builder.Property<byte[]>("RowVersion").IsRowVersion().IsRequired();
 		builder.HasIndex(version => new { version.FormId, version.VersionNumber }).IsUnique();
 	}

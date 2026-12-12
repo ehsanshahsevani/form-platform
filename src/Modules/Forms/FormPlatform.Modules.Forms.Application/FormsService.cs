@@ -90,6 +90,20 @@ public sealed class FormsService(
 
 		var form = await repository.GetAsync(formId, tenant.TenantId, cancellationToken);
 		var version = form?.Versions.SingleOrDefault(item => item.Id == versionId);
+		if (form is null || version is null)
+		{
+			return Result<VersionResponse>.Failure(NotFoundError());
+		}
+
+		return Result<VersionResponse>.Success(Map(version));
+	}
+
+	public async Task<Result<VersionResponse>> GetPublicVersionAsync(
+		Guid formId,
+		Guid versionId,
+		CancellationToken cancellationToken)
+	{
+		var version = await repository.GetPublishedPublicVersionAsync(formId, versionId, cancellationToken);
 		if (version is null)
 		{
 			return Result<VersionResponse>.Failure(NotFoundError());
@@ -98,7 +112,35 @@ public sealed class FormsService(
 		return Result<VersionResponse>.Success(Map(version));
 	}
 
-	public async Task<Result<VersionResponse>> CreateVersionAsync(Guid formId, string? schema, CancellationToken cancellationToken)
+	public async Task<Result<VersionResponse>> GetAuthenticatedIntegrationVersionAsync(
+		Guid formId,
+		Guid versionId,
+		CancellationToken cancellationToken)
+	{
+		if (tenant.IsResolved == false || tenant.TenantId == Guid.Empty)
+		{
+			return Result<VersionResponse>.Failure(new Error(TenantErrorCodes.Required, "A tenant context is required."));
+		}
+
+		var form = await repository.GetAsync(formId, tenant.TenantId, cancellationToken);
+		var version = form?.Versions.SingleOrDefault(item => item.Id == versionId);
+		if (form is null
+			|| form.Status != FormStatus.Active
+			|| version is null
+			|| version.Status != FormVersionStatus.Published
+			|| version.AccessMode != FormAccessMode.AuthenticatedIntegration)
+		{
+			return Result<VersionResponse>.Failure(NotFoundError());
+		}
+
+		return Result<VersionResponse>.Success(Map(version));
+	}
+
+	public async Task<Result<VersionResponse>> CreateVersionAsync(
+		Guid formId,
+		string? schema,
+		string accessMode,
+		CancellationToken cancellationToken)
 	{
 		if (tenant.IsResolved == false || tenant.TenantId == Guid.Empty)
 		{
@@ -111,6 +153,13 @@ public sealed class FormsService(
 			return Result<VersionResponse>.Failure(NotFoundError());
 		}
 
+		if (Enum.TryParse<FormAccessMode>(accessMode, true, out var parsedAccessMode) == false
+			|| Enum.IsDefined(parsedAccessMode) == false)
+		{
+			return Result<VersionResponse>.Failure(
+				new Error(FormErrorCodes.Invalid, "The form access mode is invalid."));
+		}
+
 		if (schema is not null)
 		{
 			var validation = schemaValidator.ValidateDraft(schema);
@@ -120,7 +169,7 @@ public sealed class FormsService(
 			}
 		}
 
-		var version = form.CreateDraftVersion(clock.UtcNow);
+		var version = form.CreateDraftVersion(clock.UtcNow, parsedAccessMode);
 		if (schema is not null)
 		{
 			version.UpdateSchema(schema);
@@ -156,7 +205,7 @@ public sealed class FormsService(
 
 		var form = await repository.GetAsync(formId, tenant.TenantId, cancellationToken);
 		var version = form?.Versions.SingleOrDefault(item => item.Id == versionId);
-		if (version is null)
+		if (form is null || version is null)
 		{
 			return Result<VersionResponse>.Failure(NotFoundError());
 		}
@@ -194,7 +243,7 @@ public sealed class FormsService(
 
 		var form = await repository.GetAsync(formId, tenant.TenantId, cancellationToken);
 		var version = form?.Versions.SingleOrDefault(item => item.Id == versionId);
-		if (version is null)
+		if (form is null || version is null)
 		{
 			return Result<VersionResponse>.Failure(NotFoundError());
 		}
@@ -207,7 +256,9 @@ public sealed class FormsService(
 
 		try
 		{
-			version.Publish(clock.UtcNow);
+			var publishedAtUtc = clock.UtcNow;
+			version.Publish(publishedAtUtc);
+			form.Activate(publishedAtUtc);
 			await repository.SaveChangesAsync(cancellationToken);
 		}
 		catch (InvalidOperationException)
@@ -276,6 +327,7 @@ public sealed class FormsService(
 			version.VersionNumber,
 			version.SchemaVersion,
 			version.Status.ToString(),
+			version.AccessMode.ToString(),
 			version.Schema,
 			version.CreatedAtUtc,
 			version.PublishedAtUtc);

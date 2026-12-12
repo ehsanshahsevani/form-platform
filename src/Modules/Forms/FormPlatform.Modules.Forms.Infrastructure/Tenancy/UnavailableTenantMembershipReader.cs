@@ -1,17 +1,34 @@
 using FormPlatform.Application.Abstractions.Tenancy;
+using FormPlatform.TenantManagement.Contracts;
 
 namespace FormPlatform.Infrastructure.Tenancy;
 
 public sealed class UnavailableTenantMembershipReader : ITenantMembershipReader
 {
-	public Task<TenantMembershipResult> ReadMembershipAsync(
+	public Task<TenantMembershipCheckResult> CheckMembershipAsync(
 		Guid tenantId,
-		Guid userId,
+		Guid platformUserId,
 		CancellationToken cancellationToken)
 	{
-		var result = TenantMembershipResult.Failure(
-			TenantResolutionFailureReason.UserNotMember,
-			"TenantManagement membership verification is not implemented; access is denied.");
+		var result = new TenantMembershipCheckResult(
+			TenantMembershipAccessStatus.Unavailable,
+			null);
+		return Task.FromResult(result);
+	}
+
+	public Task<IReadOnlyList<TenantMembershipDto>> ReadActiveMembershipsAsync(
+		Guid platformUserId,
+		CancellationToken cancellationToken)
+	{
+		IReadOnlyList<TenantMembershipDto> result = Array.Empty<TenantMembershipDto>();
+		return Task.FromResult(result);
+	}
+
+	public Task<IReadOnlyList<TenantMembershipDto>> ReadInvitedMembershipsAsync(
+		Guid platformUserId,
+		CancellationToken cancellationToken)
+	{
+		IReadOnlyList<TenantMembershipDto> result = Array.Empty<TenantMembershipDto>();
 		return Task.FromResult(result);
 	}
 }

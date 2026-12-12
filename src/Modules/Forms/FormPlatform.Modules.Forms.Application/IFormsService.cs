@@ -12,10 +12,19 @@ public interface IFormsService
 		Guid formId,
 		Guid versionId,
 		CancellationToken cancellationToken);
+	Task<Result<VersionResponse>> GetPublicVersionAsync(
+		Guid formId,
+		Guid versionId,
+		CancellationToken cancellationToken);
+	Task<Result<VersionResponse>> GetAuthenticatedIntegrationVersionAsync(
+		Guid formId,
+		Guid versionId,
+		CancellationToken cancellationToken);
 
 	Task<Result<VersionResponse>> CreateVersionAsync(
 		Guid formId,
 		string? schema,
+		string accessMode,
 		CancellationToken cancellationToken);
 
 	Task<Result<VersionResponse>> UpdateVersionAsync(

@@ -77,23 +77,50 @@ public sealed class Form : AggregateRoot<Guid>
 		return new Form(Guid.NewGuid(), tenantId, code.Trim(), name.Trim(), description?.Trim(), status, now);
 	}
 
-	public FormVersion CreateDraftVersion(DateTime now)
+	public FormVersion CreateDraftVersion(
+		DateTime now,
+		FormAccessMode accessMode = FormAccessMode.AuthenticatedIntegration)
 	{
-		var nextVersionNumber = _versions.Count == 0 ? 1 : _versions.Max(version => version.VersionNumber) + 1;
-		var version = FormVersion.Create(Id, TenantId, nextVersionNumber, now);
+		if (Enum.IsDefined(accessMode) == false)
+		{
+			throw new ArgumentOutOfRangeException(nameof(accessMode));
+		}
+
+		var nextVersionNumber = _versions.Count == 0
+			? 1
+			: _versions.Max(version => version.VersionNumber) + 1;
+		var version = FormVersion.Create(Id, TenantId, nextVersionNumber, accessMode, now);
 		_versions.Add(version);
 		UpdatedAtUtc = now;
 		return version;
+	}
+
+	public void Activate(DateTime now)
+	{
+		if (Status == FormStatus.Archived)
+		{
+			throw new InvalidOperationException("An archived form cannot be activated.");
+		}
+
+		Status = FormStatus.Active;
+		UpdatedAtUtc = now;
 	}
 }
 
 public sealed class FormVersion : Entity<Guid>
 {
-	private FormVersion(Guid id, Guid formId, Guid tenantId, int number, DateTime now) : base(id)
+	private FormVersion(
+		Guid id,
+		Guid formId,
+		Guid tenantId,
+		int number,
+		FormAccessMode accessMode,
+		DateTime now) : base(id)
 	{
 		FormId = formId;
 		TenantId = tenantId;
 		VersionNumber = number;
+		AccessMode = accessMode;
 		SchemaVersion = SchemaDocument.CurrentSchemaVersion;
 		Status = FormVersionStatus.Draft;
 		Schema = "{\"schemaVersion\":2,\"metadata\":{},\"pages\":[]}";
@@ -108,15 +135,21 @@ public sealed class FormVersion : Entity<Guid>
 	public Guid FormId { get; private set; }
 	public Guid TenantId { get; private set; }
 	public int VersionNumber { get; private set; }
+	public FormAccessMode AccessMode { get; private set; }
 	public int SchemaVersion { get; private set; }
 	public FormVersionStatus Status { get; private set; }
 	public string Schema { get; private set; }
 	public DateTime CreatedAtUtc { get; private set; }
 	public DateTime? PublishedAtUtc { get; private set; }
 
-	internal static FormVersion Create(Guid formId, Guid tenantId, int number, DateTime now)
+	internal static FormVersion Create(
+		Guid formId,
+		Guid tenantId,
+		int number,
+		FormAccessMode accessMode,
+		DateTime now)
 	{
-		return new FormVersion(Guid.NewGuid(), formId, tenantId, number, now);
+		return new FormVersion(Guid.NewGuid(), formId, tenantId, number, accessMode, now);
 	}
 
 	public void UpdateSchema(string schema)

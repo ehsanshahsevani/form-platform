@@ -64,7 +64,9 @@ public sealed class FormDbContext(DbContextOptions<FormDbContext> options, ITena
 		{
 			var currentStatus = entry.Property(version => version.Status).CurrentValue;
 			var publishedAt = entry.Property(version => version.PublishedAtUtc).CurrentValue;
+			var accessMode = entry.Property(version => version.AccessMode).CurrentValue;
 			if (Enum.IsDefined(currentStatus) == false ||
+				Enum.IsDefined(accessMode) == false ||
 				(currentStatus == FormVersionStatus.Draft && publishedAt is not null) ||
 				(currentStatus != FormVersionStatus.Draft && publishedAt is null))
 			{
@@ -86,6 +88,7 @@ public sealed class FormDbContext(DbContextOptions<FormDbContext> options, ITena
 			var immutablePropertiesChanged = HasChanged(entry, version => version.FormId) ||
 				HasChanged(entry, version => version.TenantId) ||
 				HasChanged(entry, version => version.VersionNumber) ||
+				HasChanged(entry, version => version.AccessMode) ||
 				HasChanged(entry, version => version.SchemaVersion) ||
 				HasChanged(entry, version => version.CreatedAtUtc);
 

@@ -77,6 +77,11 @@ namespace FormPlatform.Modules.Forms.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("AccessMode")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(2);
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
@@ -132,11 +137,22 @@ namespace FormPlatform.Modules.Forms.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("ExternalSubjectId")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
                     b.Property<Guid>("FormId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid>("FormVersionId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("IntegrationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Issuer")
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uniqueidentifier");
@@ -147,7 +163,10 @@ namespace FormPlatform.Modules.Forms.Infrastructure.Migrations
 
                     b.HasIndex("TenantId", "FormId", "FormVersionId");
 
-                    b.ToTable("Submissions", (string)null);
+                    b.ToTable("Submissions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Submissions_RespondentIdentity", "([ExternalSubjectId] IS NULL AND [IntegrationId] IS NULL AND [Issuer] IS NULL) OR ([ExternalSubjectId] IS NOT NULL AND [IntegrationId] IS NOT NULL AND [Issuer] IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("FormPlatform.Modules.Forms.Domain.FormVersion", b =>

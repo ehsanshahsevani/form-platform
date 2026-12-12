@@ -45,6 +45,26 @@ public sealed class EfFormsRepository(FormDbContext db, ITenantContext tenant) :
 			.SingleOrDefaultAsync(cancellationToken);
 	}
 
+	public async Task<FormVersion?> GetPublishedPublicVersionAsync(
+		Guid formId,
+		Guid versionId,
+		CancellationToken cancellationToken)
+	{
+		var query =
+			from version in db.Versions.IgnoreQueryFilters().AsNoTracking()
+			join form in db.Forms.IgnoreQueryFilters().AsNoTracking()
+				on new { version.TenantId, version.FormId }
+				equals new { form.TenantId, FormId = form.Id }
+			where version.FormId == formId
+			where version.Id == versionId
+			where version.Status == FormVersionStatus.Published
+			where version.AccessMode == FormAccessMode.Public
+			where form.Status == FormStatus.Active
+			select version;
+
+		return await query.SingleOrDefaultAsync(cancellationToken);
+	}
+
 	public async Task<IReadOnlyList<Form>> ListAsync(Guid tenantId, CancellationToken cancellationToken)
 	{
 		if (tenant.IsResolved == false || tenant.TenantId == Guid.Empty || tenantId != tenant.TenantId)

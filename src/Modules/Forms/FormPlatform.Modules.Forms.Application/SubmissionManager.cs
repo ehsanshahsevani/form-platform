@@ -12,19 +12,27 @@ public sealed class SubmissionManager(
 	ISubmissionRepository submissions,
 	IFormsRepository forms,
 	ITenantContext tenant,
+	IExternalRespondentContext respondent,
 	IClock clock,
 	IFormSchemaValidator schemaValidator,
 	SubmissionDataValidator dataValidator) : ISubmissionManager
 {
 	public async Task<Result<SubmissionResponse>> CreateAsync(Guid formId, Guid versionId, string dataJson, CancellationToken cancellationToken)
 	{
-		if (tenant.IsResolved == false || tenant.TenantId == Guid.Empty)
+		if (tenant.IsResolved == false
+			|| tenant.TenantId == Guid.Empty
+			|| respondent.IsAuthenticated == false
+			|| respondent.TenantId != tenant.TenantId
+			|| respondent.IntegrationId is null
+			|| string.IsNullOrWhiteSpace(respondent.ExternalSubjectId) == true
+			|| string.IsNullOrWhiteSpace(respondent.Issuer) == true
+			|| respondent.CanCreateSubmission == false)
 		{
-			return Result<SubmissionResponse>.Failure(new Error(TenantErrorCodes.Required, "A tenant context is required."));
+			return Result<SubmissionResponse>.Failure(new Error(SubmissionErrorCodes.RespondentNotAuthorized, "A valid Integration respondent context is required."));
 		}
 
 		var form = await forms.GetAsync(formId, tenant.TenantId, cancellationToken);
-		if (form is null)
+		if (form is null || form.Status != FormStatus.Active)
 		{
 			return Result<SubmissionResponse>.Failure(new Error(SubmissionErrorCodes.NotFound, "The requested form or version was not found."));
 		}
@@ -40,6 +48,43 @@ public sealed class SubmissionManager(
 			return Result<SubmissionResponse>.Failure(new Error(SubmissionErrorCodes.VersionNotPublished, "Submissions are accepted only for published versions."));
 		}
 
+		if (version.AccessMode != FormAccessMode.AuthenticatedIntegration)
+		{
+			return Result<SubmissionResponse>.Failure(new Error(SubmissionErrorCodes.NotFound, "The requested form or version was not found."));
+		}
+
+		return await ValidateAndCreateAsync(
+			version,
+			dataJson,
+			respondent.ExternalSubjectId,
+			respondent.IntegrationId,
+			respondent.Issuer,
+			cancellationToken);
+	}
+
+	public async Task<Result<SubmissionResponse>> CreatePublicAsync(
+		Guid formId,
+		Guid versionId,
+		string dataJson,
+		CancellationToken cancellationToken)
+	{
+		var version = await forms.GetPublishedPublicVersionAsync(formId, versionId, cancellationToken);
+		if (version is null)
+		{
+			return Result<SubmissionResponse>.Failure(new Error(SubmissionErrorCodes.NotFound, "The requested form or version was not found."));
+		}
+
+		return await ValidateAndCreateAsync(version, dataJson, null, null, null, cancellationToken);
+	}
+
+	private async Task<Result<SubmissionResponse>> ValidateAndCreateAsync(
+		FormVersion version,
+		string dataJson,
+		string? externalSubjectId,
+		Guid? integrationId,
+		string? issuer,
+		CancellationToken cancellationToken)
+	{
 		var schemaResult = schemaValidator.ValidateForPublish(version.Schema);
 		if (schemaResult.IsValid == false || schemaResult.Schema is null)
 		{
@@ -55,7 +100,15 @@ public sealed class SubmissionManager(
 		Submission submission;
 		try
 		{
-			submission = Submission.Create(tenant.TenantId, formId, versionId, dataJson, clock.UtcNow);
+			submission = Submission.Create(
+				version.TenantId,
+				version.FormId,
+				version.Id,
+				dataJson,
+				clock.UtcNow,
+				externalSubjectId,
+				integrationId,
+				issuer);
 		}
 		catch (ArgumentException)
 		{
@@ -109,6 +162,9 @@ public sealed class SubmissionManager(
 			submission.FormId,
 			submission.FormVersionId,
 			document.RootElement.Clone(),
+			submission.ExternalSubjectId,
+			submission.IntegrationId,
+			submission.Issuer,
 			submission.CreatedAtUtc);
 	}
 }

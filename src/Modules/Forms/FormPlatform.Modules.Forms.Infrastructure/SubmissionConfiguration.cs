@@ -8,9 +8,13 @@ internal sealed class SubmissionConfiguration : IEntityTypeConfiguration<Submiss
 {
 	public void Configure(EntityTypeBuilder<Submission> builder)
 	{
-		builder.ToTable("Submissions");
+		builder.ToTable("Submissions", table => table.HasCheckConstraint(
+			"CK_Submissions_RespondentIdentity",
+			"([ExternalSubjectId] IS NULL AND [IntegrationId] IS NULL AND [Issuer] IS NULL) OR ([ExternalSubjectId] IS NOT NULL AND [IntegrationId] IS NOT NULL AND [Issuer] IS NOT NULL)"));
 		builder.HasKey(submission => submission.Id);
 		builder.Property(submission => submission.DataJson).HasColumnType("nvarchar(max)").IsRequired();
+		builder.Property(submission => submission.ExternalSubjectId).HasMaxLength(256);
+		builder.Property(submission => submission.Issuer).HasMaxLength(512);
 		builder.HasIndex(submission => new { submission.TenantId, submission.FormId, submission.CreatedAtUtc });
 		builder.HasOne<Form>()
 			.WithMany()

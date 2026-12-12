@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using FormPlatform.Application.Abstractions.Tenancy;
+using FormPlatform.TenantManagement.Contracts;
 using Microsoft.AspNetCore.Http;
 
 namespace FormPlatform.Infrastructure.Tenancy;
@@ -35,31 +36,37 @@ public sealed class AuthenticatedTenantResolver(
 			return TenantResolutionResult.Failure(TenantResolutionFailureReason.TenantNotFound);
 		}
 
-		var userIdClaim = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-		Guid? userId = null;
+		var userIdClaim = principal.FindFirst("sub")?.Value;
+		Guid? platformUserId = null;
 		if (Guid.TryParse(userIdClaim, out var parsedUserId) && parsedUserId != Guid.Empty)
 		{
-			userId = parsedUserId;
+			platformUserId = parsedUserId;
 		}
 
-		if (userId is null)
+		if (platformUserId is null)
 		{
 			return TenantResolutionResult.Failure(TenantResolutionFailureReason.UserNotMember);
 		}
 
-		var membership = await membershipReader.ReadMembershipAsync(
+		var membership = await membershipReader.CheckMembershipAsync(
 			tenantId,
-			userId.Value,
+			platformUserId.Value,
 			cancellationToken);
-		if (membership.IsSuccess == false)
+		if (membership.Status != TenantMembershipAccessStatus.Active)
 		{
+			var failureReason = membership.Status switch
+			{
+				TenantMembershipAccessStatus.Inactive => TenantResolutionFailureReason.TenantInactive,
+				_ => TenantResolutionFailureReason.UserNotMember
+			};
+
 			return TenantResolutionResult.Failure(
-				membership.FailureReason ?? TenantResolutionFailureReason.UserNotMember);
+				failureReason);
 		}
 
 		return TenantResolutionResult.Success(
 			tenantId,
-			userId,
+			platformUserId,
 			TenantResolutionSource.AuthenticatedClaim);
 	}
 }

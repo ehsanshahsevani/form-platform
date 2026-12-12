@@ -7,6 +7,7 @@
     <ProjectReference Include="../FormPlatform.Modules.Forms.Application/FormPlatform.Modules.Forms.Application.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/FormPlatform.Domain.Abstractions/FormPlatform.Domain.Abstractions.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/FormPlatform.Application.Abstractions/FormPlatform.Application.Abstractions.csproj" />
+    <ProjectReference Include="../../TenantManagement/FormPlatform.TenantManagement.Contracts/FormPlatform.TenantManagement.Contracts.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
   </ItemGroup>

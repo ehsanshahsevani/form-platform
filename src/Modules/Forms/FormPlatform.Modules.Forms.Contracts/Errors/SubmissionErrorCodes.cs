@@ -4,6 +4,7 @@ public static class SubmissionErrorCodes
 {
 	public const string NotFound = "Submissions.NotFound";
 	public const string VersionNotPublished = "Submissions.VersionNotPublished";
+	public const string RespondentNotAuthorized = "submissions.respondent.unauthorized";
 	public const string InvalidData = "Submissions.InvalidData";
 	public const string PublishedSchemaInvalid = "Submissions.PublishedSchemaInvalid";
 	public const string DataObjectRequired = "submission.data.object.required";
