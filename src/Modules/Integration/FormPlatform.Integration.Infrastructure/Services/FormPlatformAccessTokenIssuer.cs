@@ -42,10 +42,12 @@ internal sealed class FormPlatformAccessTokenIssuer(IJwtAccessTokenSigner tokenS
 				request.IssuedAtUtc,
 				request.ExpiresAtUtc),
 			cancellationToken);
+
 		var result = new AccessTokenIssueResult(
 			accessToken,
 			"Bearer",
 			request.ExpiresAtUtc);
+
 		return result;
 	}
 }

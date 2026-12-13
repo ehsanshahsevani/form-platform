@@ -53,6 +53,7 @@ public sealed class TokenExchangeService(
 		}
 
 		var trustedIssuers = MapTrustedIssuers(integration);
+
 		var evidence = await subjectTokens.ValidateAsync(
 			new SubjectTokenValidationRequest(
 				client.IntegrationId,
@@ -60,6 +61,7 @@ public sealed class TokenExchangeService(
 				request.SubjectTokenType),
 			trustedIssuers,
 			cancellationToken);
+		
 		if (evidence is null)
 		{
 			return Failure(TokenExchangeStatus.InvalidSubjectToken);
@@ -80,6 +82,7 @@ public sealed class TokenExchangeService(
 
 		var nowUtc = clock.UtcNow;
 		var expiresAtUtc = nowUtc.AddMinutes(10);
+
 		if (evidence.ExpiresAtUtc < expiresAtUtc)
 		{
 			expiresAtUtc = evidence.ExpiresAtUtc;
@@ -92,12 +95,14 @@ public sealed class TokenExchangeService(
 				nowUtc,
 				expiresAtUtc),
 			cancellationToken);
+
 		var response = new OAuthTokenExchangeResponse(
 			issuedToken.AccessToken,
 			OAuthTokenExchangeValues.AccessTokenType,
 			issuedToken.TokenType,
 			Math.Max(0, (int)(issuedToken.ExpiresAtUtc - nowUtc).TotalSeconds),
 			string.Join(' ', authorization.AuthorizedScopes));
+
 		return new OAuthTokenExchangeResult(response, null);
 	}
 
