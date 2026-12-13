@@ -8,7 +8,6 @@
 		<ProjectReference Include="../FormPlatform.Identity.Contracts/FormPlatform.Identity.Contracts.csproj" />
 		<ProjectReference Include="../../../BuildingBlocks/FormPlatform.Application.Abstractions/FormPlatform.Application.Abstractions.csproj" />
 		<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
-		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
 		<PackageReference Include="System.IdentityModel.Tokens.Jwt" />
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
 	</ItemGroup>

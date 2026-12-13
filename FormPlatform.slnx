@@ -7,6 +7,9 @@
   <Folder Name="/src/Hosts/">
     <Project Path="src/Hosts/FormPlatform.Api/FormPlatform.Api.csproj" />
   </Folder>
+  <Folder Name="/src/Migrations/">
+    <Project Path="src/Migrations/FormPlatform.Migrations/FormPlatform.Migrations.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/" />
   <Folder Name="/src/Modules/Forms/">
     <Project Path="src/Modules/Forms/FormPlatform.Modules.Forms.Application/FormPlatform.Modules.Forms.Application.csproj" />

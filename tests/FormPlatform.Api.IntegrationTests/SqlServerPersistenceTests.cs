@@ -1,4 +1,5 @@
 using FormPlatform.Application.Abstractions.Tenancy;
+using FormPlatform.Migrations;
 using FormPlatform.Modules.Forms.Application.Common;
 using FormPlatform.Modules.Forms.Domain.Forms;
 using FormPlatform.Modules.Forms.Domain.Submissions;
@@ -31,6 +32,20 @@ internal static class SqlServerTestConnection
             Environment.GetEnvironmentVariable("FORMPLATFORM_SQLSERVER");
         return connectionString;
     }
+
+    public static async Task CreateEmptyDatabaseAsync(string connection)
+    {
+        var target = new SqlConnectionStringBuilder(connection);
+        var databaseName = target.InitialCatalog;
+        target.InitialCatalog = "master";
+
+        await using var sqlConnection = new SqlConnection(target.ConnectionString);
+        await sqlConnection.OpenAsync();
+        await using var command = new SqlCommand(
+            $"CREATE DATABASE [{databaseName}]",
+            sqlConnection);
+        await command.ExecuteNonQueryAsync();
+    }
 }
 
 public sealed class SqlServerPersistenceTests
@@ -38,7 +53,7 @@ public sealed class SqlServerPersistenceTests
     private const string ValidSchema = "{\"metadata\":{},\"fields\":[{\"id\":\"name\",\"type\":\"text\",\"name\":\"Name\",\"configuration\":{}}]}";
 
     [SqlServerFact]
-    public async Task Sql_server_migrations_constraints_filters_and_concurrency_work()
+    public async Task Sql_server_constraints_filters_and_concurrency_work()
     {
         var serverConnection = SqlServerTestConnection.GetConnectionString();
         Assert.False(string.IsNullOrWhiteSpace(serverConnection),
@@ -57,9 +72,8 @@ public sealed class SqlServerPersistenceTests
         {
             await using (var context = CreateContext(connection, tenantA))
             {
-                await context.Database.MigrateAsync();
-                var migrations = await context.Database.GetAppliedMigrationsAsync();
-                Assert.Single(migrations, migration => migration.EndsWith("InitialForms", StringComparison.Ordinal));
+                await SqlServerTestConnection.CreateEmptyDatabaseAsync(connection);
+                DatabaseMigrator.MigrateUp(connection);
 
                 var formModel = context.Model.FindEntityType(typeof(Form));
                 var versionModel = context.Model.FindEntityType(typeof(FormVersion));

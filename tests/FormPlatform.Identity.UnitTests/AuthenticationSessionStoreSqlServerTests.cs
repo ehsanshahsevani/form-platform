@@ -1,6 +1,7 @@
 using FormPlatform.Identity.Domain.Sessions;
 using FormPlatform.Identity.Domain.Users;
 using FormPlatform.Identity.Infrastructure.Persistence;
+using FormPlatform.Migrations;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
@@ -25,8 +26,12 @@ public sealed class AuthenticationSessionStoreSqlServerTests
 
 		try
 		{
+			await CreateEmptyDatabaseAsync(connection);
+			DatabaseMigrator.MigrateUp(
+				connection,
+				"FormPlatform.Migrations.Identity");
+
 			await using var context = CreateContext(connection);
-			await context.Database.MigrateAsync();
 
 			var user = PlatformUser.Create(
 				PlatformPhoneNumber.Create("9172033053"),
@@ -97,6 +102,20 @@ public sealed class AuthenticationSessionStoreSqlServerTests
 			await using var cleanup = CreateContext(connection);
 			await cleanup.Database.EnsureDeletedAsync();
 		}
+	}
+
+	private static async Task CreateEmptyDatabaseAsync(string connection)
+	{
+		var target = new SqlConnectionStringBuilder(connection);
+		var databaseName = target.InitialCatalog;
+		target.InitialCatalog = "master";
+
+		await using var sqlConnection = new SqlConnection(target.ConnectionString);
+		await sqlConnection.OpenAsync();
+		await using var command = new SqlCommand(
+			$"CREATE DATABASE [{databaseName}]",
+			sqlConnection);
+		await command.ExecuteNonQueryAsync();
 	}
 
 	private static string? GetConnectionString()

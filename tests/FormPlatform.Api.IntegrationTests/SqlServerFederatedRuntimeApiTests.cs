@@ -8,6 +8,7 @@ using System.Text.Json;
 using FormPlatform.Application.Abstractions.Tenancy;
 using FormPlatform.Integration.Application.Integrations;
 using FormPlatform.Integration.Contracts.ExternalIdentities;
+using FormPlatform.Migrations;
 using FormPlatform.Integration.Contracts.Integrations;
 using FormPlatform.Integration.Contracts.TokenExchange;
 using FormPlatform.Integration.Infrastructure.Persistence;
@@ -59,12 +60,19 @@ public sealed class SqlServerFederatedRuntimeApiTests
 			IntegrationCredentialIssue credential;
 			await using (var scope = factory.Services.CreateAsyncScope())
 			{
-				var formsDb = scope.ServiceProvider.GetRequiredService<FormDbContext>();
-				var integrationDb = scope.ServiceProvider.GetRequiredService<IntegrationDbContext>();
 				var tenantDb = scope.ServiceProvider.GetRequiredService<TenantManagementDbContext>();
-				await formsDb.Database.MigrateAsync();
-				await integrationDb.Database.MigrateAsync();
-				await tenantDb.Database.MigrateAsync();
+				await SqlServerTestConnection.CreateEmptyDatabaseAsync(formsConnection);
+				DatabaseMigrator.MigrateUp(
+					formsConnection,
+					"FormPlatform.Migrations.Forms");
+				await SqlServerTestConnection.CreateEmptyDatabaseAsync(integrationConnection);
+				DatabaseMigrator.MigrateUp(
+					integrationConnection,
+					"FormPlatform.Migrations.Integration");
+				await SqlServerTestConnection.CreateEmptyDatabaseAsync(tenantConnection);
+				DatabaseMigrator.MigrateUp(
+					tenantConnection,
+					"FormPlatform.Migrations.TenantManagement");
 
 				var tenant = Tenant.Create(
 					$"federated-{Guid.NewGuid():N}",

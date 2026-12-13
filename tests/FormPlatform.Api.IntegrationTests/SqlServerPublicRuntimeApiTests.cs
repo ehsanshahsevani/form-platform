@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using FormPlatform.Application.Abstractions.Tenancy;
+using FormPlatform.Migrations;
 using FormPlatform.Modules.Forms.Contracts.Forms;
 using FormPlatform.Modules.Forms.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
@@ -36,15 +37,8 @@ public sealed class SqlServerPublicRuntimeApiTests
 			using var client = factory.CreateClient();
 			client.DefaultRequestHeaders.Add("X-Tenant-Id", tenantId.ToString());
 
-			await using (var scope = factory.Services.CreateAsyncScope())
-			{
-				var db = scope.ServiceProvider.GetRequiredService<FormDbContext>();
-				await db.Database.MigrateAsync();
-
-				var expectedMigrations = db.Database.GetMigrations().ToArray();
-				var appliedMigrations = await db.Database.GetAppliedMigrationsAsync();
-				Assert.Equal(expectedMigrations, appliedMigrations);
-			}
+			await SqlServerTestConnection.CreateEmptyDatabaseAsync(connection);
+			DatabaseMigrator.MigrateUp(connection);
 
 			var formResponse = await client.PostAsJsonAsync(
 				"/api/v1/forms",

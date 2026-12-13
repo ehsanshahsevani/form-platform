@@ -12,5 +12,6 @@
     <ProjectReference Include="../../src/Modules/Identity/FormPlatform.Identity.Contracts/FormPlatform.Identity.Contracts.csproj" />
     <ProjectReference Include="../../src/Modules/Identity/FormPlatform.Identity.Application/FormPlatform.Identity.Application.csproj" />
 		<ProjectReference Include="../../src/Modules/Identity/FormPlatform.Identity.Infrastructure/FormPlatform.Identity.Infrastructure.csproj" />
+		<ProjectReference Include="../../src/Migrations/FormPlatform.Migrations/FormPlatform.Migrations.csproj" />
   </ItemGroup>
 </Project>

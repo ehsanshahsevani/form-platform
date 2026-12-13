@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+	</PropertyGroup>
+	<ItemGroup>
+		<Content Include="appsettings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+	</ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="FluentMigrator" />
+		<PackageReference Include="FluentMigrator.Runner" />
+		<PackageReference Include="FluentMigrator.Runner.SqlServer" />
+		<PackageReference Include="Microsoft.Data.SqlClient" />
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="../../Modules/Identity/FormPlatform.Identity.Infrastructure/FormPlatform.Identity.Infrastructure.csproj" />
+		<ProjectReference Include="../../Modules/Forms/FormPlatform.Modules.Forms.Infrastructure/FormPlatform.Modules.Forms.Infrastructure.csproj" />
+		<ProjectReference Include="../../Modules/TenantManagement/FormPlatform.TenantManagement.Infrastructure/FormPlatform.TenantManagement.Infrastructure.csproj" />
+		<ProjectReference Include="../../Modules/Integration/FormPlatform.Integration.Infrastructure/FormPlatform.Integration.Infrastructure.csproj" />
+	</ItemGroup>
+</Project>

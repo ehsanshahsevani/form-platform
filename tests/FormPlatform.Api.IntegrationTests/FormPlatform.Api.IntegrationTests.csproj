@@ -9,6 +9,7 @@
 		<PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
 		<PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
 		<ProjectReference Include="../../src/Hosts/FormPlatform.Api/FormPlatform.Api.csproj" />
+		<ProjectReference Include="../../src/Migrations/FormPlatform.Migrations/FormPlatform.Migrations.csproj" />
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="../../src/BuildingBlocks/FormPlatform.Domain.Abstractions/FormPlatform.Domain.Abstractions.csproj" />
