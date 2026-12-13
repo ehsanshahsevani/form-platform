@@ -1,3 +1,4 @@
+using FormPlatform.Identity.Application.Authentication;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FormPlatform.Identity.Application;

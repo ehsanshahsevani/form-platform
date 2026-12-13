@@ -1,6 +1,10 @@
-using FormPlatform.Identity.Contracts;
-using FormPlatform.TenantManagement.Application;
-using FormPlatform.TenantManagement.Contracts;
+using FormPlatform.Identity.Contracts.Users;
+using FormPlatform.TenantManagement.Application.Memberships;
+using FormPlatform.TenantManagement.Application.Roles;
+using FormPlatform.TenantManagement.Application.Tenants;
+using FormPlatform.TenantManagement.Contracts.Memberships;
+using FormPlatform.TenantManagement.Infrastructure.Persistence;
+using FormPlatform.TenantManagement.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

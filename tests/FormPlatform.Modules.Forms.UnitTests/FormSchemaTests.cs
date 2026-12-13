@@ -1,7 +1,6 @@
 using System.Text.Json;
 using FormPlatform.Modules.Forms.Application.Fields;
 using FormPlatform.Modules.Forms.Application.Schema;
-using FormPlatform.Modules.Forms.Domain;
 using FormPlatform.Modules.Forms.Domain.Schema;
 using Xunit;
 

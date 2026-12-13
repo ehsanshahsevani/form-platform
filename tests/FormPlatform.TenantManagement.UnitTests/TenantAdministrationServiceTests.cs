@@ -1,8 +1,10 @@
 using FormPlatform.Application.Abstractions;
-using FormPlatform.Identity.Contracts;
-using FormPlatform.TenantManagement.Application;
-using FormPlatform.TenantManagement.Contracts;
-using FormPlatform.TenantManagement.Domain;
+using FormPlatform.Identity.Contracts.Users;
+using FormPlatform.TenantManagement.Application.Tenants;
+using FormPlatform.TenantManagement.Contracts.Common;
+using FormPlatform.TenantManagement.Contracts.Tenants;
+using FormPlatform.TenantManagement.Domain.Memberships;
+using FormPlatform.TenantManagement.Domain.Tenants;
 using Xunit;
 
 namespace FormPlatform.TenantManagement.UnitTests;

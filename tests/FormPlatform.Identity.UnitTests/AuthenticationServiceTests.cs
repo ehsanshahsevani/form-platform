@@ -1,7 +1,9 @@
 using FormPlatform.Application.Abstractions;
-using FormPlatform.Identity.Application;
-using FormPlatform.Identity.Contracts;
-using FormPlatform.Identity.Domain;
+using FormPlatform.Identity.Application.Authentication;
+using FormPlatform.Identity.Application.Passwords;
+using FormPlatform.Identity.Contracts.Authentication;
+using FormPlatform.Identity.Contracts.Common;
+using FormPlatform.Identity.Domain.Users;
 using Xunit;
 
 namespace FormPlatform.Identity.UnitTests;

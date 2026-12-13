@@ -1,5 +1,10 @@
 using Microsoft.Extensions.DependencyInjection;
-using FormPlatform.Integration.Contracts;
+using FormPlatform.Integration.Application.ExternalIdentities;
+using FormPlatform.Integration.Application.Integrations;
+using FormPlatform.Integration.Application.TokenExchange;
+using FormPlatform.Integration.Contracts.ExternalIdentities;
+using FormPlatform.Integration.Contracts.Integrations;
+using FormPlatform.Integration.Contracts.TokenExchange;
 
 namespace FormPlatform.Integration.Application;
 

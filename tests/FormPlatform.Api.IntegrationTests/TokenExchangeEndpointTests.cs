@@ -1,6 +1,6 @@
 using System.Text;
-using FormPlatform.Api.Endpoints;
-using FormPlatform.Integration.Contracts;
+using FormPlatform.Api.Endpoints.Integrations;
+using FormPlatform.Integration.Contracts.TokenExchange;
 using Microsoft.Extensions.Primitives;
 using Xunit;
 

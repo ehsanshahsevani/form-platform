@@ -1,8 +1,8 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
-using FormPlatform.Integration.Contracts;
-using FormPlatform.Integration.Infrastructure;
+using FormPlatform.Integration.Contracts.ExternalIdentities;
+using FormPlatform.Integration.Infrastructure.Services;
 using Microsoft.IdentityModel.Tokens;
 using Xunit;
 

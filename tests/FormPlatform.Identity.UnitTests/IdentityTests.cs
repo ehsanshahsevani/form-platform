@@ -1,9 +1,14 @@
 using System.Text.Json;
 using System.Security.Claims;
 using System.IdentityModel.Tokens.Jwt;
-using FormPlatform.Identity.Contracts;
-using FormPlatform.Identity.Domain;
-using FormPlatform.Identity.Infrastructure;
+using FormPlatform.Identity.Application.Authentication;
+using FormPlatform.Identity.Contracts.Authentication;
+using FormPlatform.Identity.Domain.Common;
+using FormPlatform.Identity.Domain.Credentials;
+using FormPlatform.Identity.Domain.Sessions;
+using FormPlatform.Identity.Domain.Users;
+using FormPlatform.Identity.Infrastructure.Configuration;
+using FormPlatform.Identity.Infrastructure.Services;
 using Microsoft.IdentityModel.Tokens;
 using Xunit;
 
@@ -209,7 +214,7 @@ public sealed class IdentityTests
 	public void Identity_domain_and_application_do_not_reference_tenant_or_persistence_modules()
 	{
 		var domainReferences = typeof(PlatformUser).Assembly.GetReferencedAssemblies();
-		var applicationReferences = typeof(FormPlatform.Identity.Application.IAuthenticationService)
+		var applicationReferences = typeof(FormPlatform.Identity.Application.Authentication.IAuthenticationService)
 			.Assembly
 			.GetReferencedAssemblies();
 

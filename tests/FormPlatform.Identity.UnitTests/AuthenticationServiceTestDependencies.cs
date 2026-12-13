@@ -1,7 +1,14 @@
 using FormPlatform.Application.Abstractions;
-using FormPlatform.Identity.Application;
-using FormPlatform.Identity.Contracts;
-using FormPlatform.Identity.Domain;
+using FormPlatform.Identity.Application.Authentication;
+using FormPlatform.Identity.Application.Common;
+using FormPlatform.Identity.Application.Otp;
+using FormPlatform.Identity.Application.Passwords;
+using FormPlatform.Identity.Application.Tokens;
+using FormPlatform.Identity.Application.Users;
+using FormPlatform.Identity.Contracts.Authentication;
+using FormPlatform.Identity.Contracts.Users;
+using FormPlatform.Identity.Domain.Sessions;
+using FormPlatform.Identity.Domain.Users;
 
 namespace FormPlatform.Identity.UnitTests;
 

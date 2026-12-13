@@ -1,7 +1,8 @@
-using FormPlatform.Application.Abstractions;
-using FormPlatform.Integration.Application;
-using FormPlatform.Integration.Contracts;
-using FormPlatform.TenantManagement.Contracts;
+using FormPlatform.Integration.Application.Integrations;
+using FormPlatform.Integration.Contracts.ExternalIdentities;
+using FormPlatform.Integration.Contracts.TokenExchange;
+using FormPlatform.Integration.Infrastructure.Persistence;
+using FormPlatform.Integration.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

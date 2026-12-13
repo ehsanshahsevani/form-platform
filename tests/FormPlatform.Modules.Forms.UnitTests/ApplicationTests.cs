@@ -1,9 +1,9 @@
 using FormPlatform.Application.Abstractions;
 using FormPlatform.Application.Abstractions.Tenancy;
-using FormPlatform.Modules.Forms.Application;
 using FormPlatform.Modules.Forms.Application.Fields;
+using FormPlatform.Modules.Forms.Application.Forms;
 using FormPlatform.Modules.Forms.Application.Schema;
-using FormPlatform.Modules.Forms.Domain;
+using FormPlatform.Modules.Forms.Domain.Forms;
 using Xunit;
 
 namespace FormPlatform.Modules.Forms.UnitTests;

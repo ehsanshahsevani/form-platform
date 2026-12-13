@@ -1,10 +1,16 @@
 using System.Text.Json;
 using FormPlatform.Application.Abstractions;
-using FormPlatform.Integration.Application;
-using FormPlatform.Integration.Contracts;
-using FormPlatform.Integration.Domain;
-using FormPlatform.TenantManagement.Contracts;
-using IntegrationAggregate = FormPlatform.Integration.Domain.Integration;
+using FormPlatform.Integration.Application.ExternalIdentities;
+using FormPlatform.Integration.Application.Integrations;
+using FormPlatform.Integration.Application.TokenExchange;
+using FormPlatform.Integration.Contracts.ExternalIdentities;
+using FormPlatform.Integration.Contracts.Integrations;
+using FormPlatform.Integration.Contracts.TokenExchange;
+using FormPlatform.Integration.Domain.Identities;
+using FormPlatform.Integration.Domain.Integrations;
+using FormPlatform.Integration.Domain.Security;
+using FormPlatform.TenantManagement.Contracts.Memberships;
+using IntegrationAggregate = FormPlatform.Integration.Domain.Integrations.Integration;
 using Xunit;
 
 namespace FormPlatform.Integration.UnitTests;

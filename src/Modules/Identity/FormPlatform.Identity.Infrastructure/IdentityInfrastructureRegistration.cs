@@ -1,6 +1,14 @@
-using FormPlatform.Identity.Application;
-using FormPlatform.Identity.Contracts;
-using FormPlatform.Identity.Domain;
+using FormPlatform.Identity.Application.Authentication;
+using FormPlatform.Identity.Application.Common;
+using FormPlatform.Identity.Application.Otp;
+using FormPlatform.Identity.Application.Passwords;
+using FormPlatform.Identity.Application.Tokens;
+using FormPlatform.Identity.Application.Users;
+using FormPlatform.Identity.Contracts.Users;
+using FormPlatform.Identity.Domain.Users;
+using FormPlatform.Identity.Infrastructure.Configuration;
+using FormPlatform.Identity.Infrastructure.Persistence;
+using FormPlatform.Identity.Infrastructure.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -38,7 +46,7 @@ public static class IdentityInfrastructureRegistration
 		services.AddScoped<IAuthenticationSessionStore, EfAuthenticationSessionStore>();
 		services.AddScoped<IPlatformSessionTicketStore, EfPlatformSessionTicketStore>();
 		services.AddScoped<IPlatformSessionTicketValidator, PlatformSessionTicketValidator>();
-		services.AddScoped<FormPlatform.Identity.Application.IOtpChallengeStore, EfOtpChallengeStore>();
+		services.AddScoped<FormPlatform.Identity.Application.Otp.IOtpChallengeStore, EfOtpChallengeStore>();
 		services.AddScoped<IPasswordHasher<PlatformUser>, PasswordHasher<PlatformUser>>();
 		services.AddScoped<IPlatformPasswordHasher, AspNetPlatformPasswordHasher>();
 		services.AddSingleton<ISelectionTicketTokenFactory, OpaqueTokenFactory>();

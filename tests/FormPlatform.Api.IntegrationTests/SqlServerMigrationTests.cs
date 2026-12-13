@@ -1,8 +1,8 @@
 using FormPlatform.Application.Abstractions.Tenancy;
-using FormPlatform.Identity.Infrastructure;
-using FormPlatform.Integration.Infrastructure;
-using FormPlatform.Modules.Forms.Infrastructure;
-using FormPlatform.TenantManagement.Infrastructure;
+using FormPlatform.Identity.Infrastructure.Persistence;
+using FormPlatform.Integration.Infrastructure.Persistence;
+using FormPlatform.Modules.Forms.Infrastructure.Persistence;
+using FormPlatform.TenantManagement.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Data.SqlClient;
 using Xunit;

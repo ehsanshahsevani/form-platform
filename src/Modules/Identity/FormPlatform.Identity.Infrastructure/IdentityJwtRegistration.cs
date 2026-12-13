@@ -1,4 +1,7 @@
-using FormPlatform.Identity.Contracts;
+using FormPlatform.Identity.Contracts.Authentication;
+using FormPlatform.Identity.Contracts.Users;
+using FormPlatform.Identity.Infrastructure.Configuration;
+using FormPlatform.Identity.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

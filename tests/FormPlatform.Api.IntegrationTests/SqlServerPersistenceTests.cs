@@ -1,8 +1,8 @@
-using FormPlatform.Application.Abstractions;
 using FormPlatform.Application.Abstractions.Tenancy;
-using FormPlatform.Modules.Forms.Application;
-using FormPlatform.Modules.Forms.Domain;
-using FormPlatform.Modules.Forms.Infrastructure;
+using FormPlatform.Modules.Forms.Application.Common;
+using FormPlatform.Modules.Forms.Domain.Forms;
+using FormPlatform.Modules.Forms.Domain.Submissions;
+using FormPlatform.Modules.Forms.Infrastructure.Persistence;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Xunit;

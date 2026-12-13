@@ -1,4 +1,4 @@
-using FormPlatform.Modules.Forms.Domain;
+using FormPlatform.Modules.Forms.Domain.Submissions;
 using Xunit;
 
 namespace FormPlatform.Modules.Forms.UnitTests;

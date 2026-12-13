@@ -1,4 +1,4 @@
-using FormPlatform.Modules.Forms.Contracts;
+using FormPlatform.Modules.Forms.Contracts.Forms;
 
 namespace FormPlatform.Modules.Forms.Application.Fields;
 

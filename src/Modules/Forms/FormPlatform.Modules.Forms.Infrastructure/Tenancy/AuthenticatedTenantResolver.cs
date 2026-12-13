@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using FormPlatform.Application.Abstractions.Tenancy;
-using FormPlatform.TenantManagement.Contracts;
+using FormPlatform.TenantManagement.Contracts.Memberships;
 using Microsoft.AspNetCore.Http;
 
 namespace FormPlatform.Infrastructure.Tenancy;

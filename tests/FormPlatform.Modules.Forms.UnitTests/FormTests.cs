@@ -1,4 +1,5 @@
-using FormPlatform.Modules.Forms.Domain;
+using FormPlatform.Modules.Forms.Domain.Forms;
+using FormPlatform.Modules.Forms.Domain.Schema;
 using Xunit;
 
 namespace FormPlatform.Modules.Forms.UnitTests;

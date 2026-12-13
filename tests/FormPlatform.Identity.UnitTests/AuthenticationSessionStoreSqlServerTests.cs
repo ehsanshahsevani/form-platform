@@ -1,5 +1,6 @@
-using FormPlatform.Identity.Domain;
-using FormPlatform.Identity.Infrastructure;
+using FormPlatform.Identity.Domain.Sessions;
+using FormPlatform.Identity.Domain.Users;
+using FormPlatform.Identity.Infrastructure.Persistence;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Xunit;

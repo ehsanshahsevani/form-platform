@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
-using FormPlatform.Modules.Forms.Application;
-using FormPlatform.Modules.Forms.Domain;
+using FormPlatform.Modules.Forms.Application.Forms;
+using FormPlatform.Modules.Forms.Domain.Forms;
 
 namespace FormPlatform.Api.IntegrationTests;
 

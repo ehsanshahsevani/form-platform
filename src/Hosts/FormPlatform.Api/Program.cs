@@ -1,13 +1,25 @@
-using FormPlatform.Api;
+using FormPlatform.Api.Authentication;
+using FormPlatform.Api.Common;
 using FormPlatform.Api.Endpoints;
+using FormPlatform.Api.Endpoints.Authentication;
+using FormPlatform.Api.Endpoints.Forms;
+using FormPlatform.Api.Endpoints.Integrations;
+using FormPlatform.Api.Endpoints.Runtime;
+using FormPlatform.Api.Endpoints.Tenants;
+using FormPlatform.Api.Extensions;
+using FormPlatform.Api.Middlewares;
+using FormPlatform.Api.Tenancy;
+using FormPlatform.Application.Abstractions;
 using FormPlatform.Identity.Application;
-using FormPlatform.Identity.Contracts;
+using FormPlatform.Identity.Application.Users;
+using FormPlatform.Identity.Contracts.Users;
 using FormPlatform.Identity.Infrastructure;
 using FormPlatform.Integration.Application;
 using FormPlatform.Integration.Infrastructure;
 using FormPlatform.Modules.Forms.Application;
 using FormPlatform.Modules.Forms.Infrastructure;
 using FormPlatform.TenantManagement.Application;
+using FormPlatform.TenantManagement.Application.Roles;
 using FormPlatform.TenantManagement.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);

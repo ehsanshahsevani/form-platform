@@ -1,5 +1,4 @@
-using FormPlatform.Application.Abstractions.Tenancy;
-using FormPlatform.TenantManagement.Contracts;
+using FormPlatform.TenantManagement.Contracts.Memberships;
 
 namespace FormPlatform.Infrastructure.Tenancy.Development;
 
