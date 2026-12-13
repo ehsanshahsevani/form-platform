@@ -5,15 +5,20 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace FormPlatform.Modules.Forms.Infrastructure.Persistence;
 
-internal sealed class SubmissionConfiguration : IEntityTypeConfiguration<Submission>
+internal sealed class SubmissionConfiguration(bool isSqlServer) : IEntityTypeConfiguration<Submission>
 {
 	public void Configure(EntityTypeBuilder<Submission> builder)
 	{
+		var respondentIdentityConstraintSql = isSqlServer == true
+			? "([ExternalSubjectId] IS NULL AND [IntegrationId] IS NULL AND [Issuer] IS NULL) OR ([ExternalSubjectId] IS NOT NULL AND [IntegrationId] IS NOT NULL AND [Issuer] IS NOT NULL)"
+			: "(\"ExternalSubjectId\" IS NULL AND \"IntegrationId\" IS NULL AND \"Issuer\" IS NULL) OR (\"ExternalSubjectId\" IS NOT NULL AND \"IntegrationId\" IS NOT NULL AND \"Issuer\" IS NOT NULL)";
 		builder.ToTable("Submissions", table => table.HasCheckConstraint(
 			"CK_Submissions_RespondentIdentity",
-			"([ExternalSubjectId] IS NULL AND [IntegrationId] IS NULL AND [Issuer] IS NULL) OR ([ExternalSubjectId] IS NOT NULL AND [IntegrationId] IS NOT NULL AND [Issuer] IS NOT NULL)"));
+			respondentIdentityConstraintSql));
 		builder.HasKey(submission => submission.Id);
-		builder.Property(submission => submission.DataJson).HasColumnType("nvarchar(max)").IsRequired();
+		builder.Property(submission => submission.DataJson)
+			.HasColumnType(isSqlServer == true ? "nvarchar(max)" : "text")
+			.IsRequired();
 		builder.Property(submission => submission.ExternalSubjectId).HasMaxLength(256);
 		builder.Property(submission => submission.Issuer).HasMaxLength(512);
 		builder.HasIndex(submission => new { submission.TenantId, submission.FormId, submission.CreatedAtUtc });

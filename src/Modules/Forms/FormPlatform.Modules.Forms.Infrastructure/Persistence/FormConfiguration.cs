@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace FormPlatform.Modules.Forms.Infrastructure.Persistence;
 
-internal sealed class FormConfiguration : IEntityTypeConfiguration<Form>
+internal sealed class FormConfiguration(bool isSqlServer) : IEntityTypeConfiguration<Form>
 {
 	public void Configure(EntityTypeBuilder<Form> builder)
 	{
@@ -15,7 +15,15 @@ internal sealed class FormConfiguration : IEntityTypeConfiguration<Form>
 		builder.Property(form => form.Code).HasMaxLength(100).IsRequired();
 		builder.Property(form => form.Name).HasMaxLength(200).IsRequired();
 		builder.Property(form => form.Description).HasMaxLength(2000);
-		builder.Property<byte[]>("RowVersion").IsRowVersion().IsRequired();
+
+		if (isSqlServer == true)
+		{
+			builder.Property<byte[]>("RowVersion").IsRowVersion().IsRequired();
+		}
+		else
+		{
+			builder.Property<uint>("xmin").IsRowVersion();
+		}
 		builder.HasIndex(form => new { form.TenantId, form.Code }).IsUnique();
 		builder.HasMany(form => form.Versions)
 			.WithOne()

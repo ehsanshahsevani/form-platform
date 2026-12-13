@@ -38,7 +38,10 @@ public sealed class SqlServerPublicRuntimeApiTests
 			client.DefaultRequestHeaders.Add("X-Tenant-Id", tenantId.ToString());
 
 			await SqlServerTestConnection.CreateEmptyDatabaseAsync(connection);
-			DatabaseMigrator.MigrateUp(connection);
+			DatabaseMigrator.MigrateUp(
+				connection,
+				null,
+				DatabaseProvider.SqlServer);
 
 			var formResponse = await client.PostAsJsonAsync(
 				"/api/v1/forms",
@@ -147,6 +150,7 @@ public sealed class SqlServerPublicRuntimeApiTests
 		{
 			builder.UseEnvironment("Development");
 			builder.UseSetting("ConnectionStrings:Forms", connection);
+			builder.UseSetting("Database:Provider", "SqlServer");
 		}
 	}
 

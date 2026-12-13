@@ -48,3 +48,6 @@ node_modules/
 package-lock.json
 package.json
 .kilo/jetbrains.json
+
+# Local Docker Compose environment (see .env.example)
+.env

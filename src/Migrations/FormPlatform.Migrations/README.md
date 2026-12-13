@@ -37,6 +37,19 @@ Resolved in this order:
 
 Empty values are treated as "not configured" and resolution falls through to the next source.
 
+### Database provider
+
+The provider is selected from configuration and defaults to **PostgreSql**:
+
+1. `FORMPLATFORM_DATABASE_PROVIDER` environment variable.
+2. `Database__Provider` environment variable.
+3. `Database.Provider` in `appsettings.json` next to the executable.
+4. `Database.Provider` in the Host `appsettings.json` (local development only).
+
+Supported values: `PostgreSql` (default), `SqlServer`. The API host reads the same
+`Database:Provider` setting, so migrations and the API always target the same provider.
+In Docker, pass `-e Database__Provider=SqlServer` to use SQL Server instead.
+
 ### Docker
 
 Prefer environment variables in containers — no image rebuild per environment:

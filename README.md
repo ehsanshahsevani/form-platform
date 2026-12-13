@@ -2,12 +2,23 @@
 
 A .NET 10 modular monolith foundation for tenant-owned forms and schema versions.
 
-## Run the API
+## Run with Docker (recommended)
 
-Set `ConnectionStrings:Forms` to a reachable SQL Server connection, apply migrations, and start the host:
+Requires Docker with Compose v2. PostgreSQL is the default provider (selectable via `DATABASE_PROVIDER`, see `.env.example`):
 
 ```sh
-dotnet ef database update --project src/Modules/Forms/FormPlatform.Modules.Forms.Infrastructure --startup-project src/Hosts/FormPlatform.Api
+cp .env.example .env   # optional; sane defaults are built in
+docker compose up --build
+```
+
+This starts PostgreSQL, applies all FluentMigrator migrations (creating the database if needed), then starts the API. Swagger UI is at `http://localhost:8080/swagger`; health is at `http://localhost:8080/health`.
+
+## Run the API locally
+
+Set `ConnectionStrings:Forms` (and `Database:Provider`, default `PostgreSql`) to a reachable database, apply migrations, and start the host:
+
+```sh
+dotnet run --project src/Migrations/FormPlatform.Migrations
 dotnet run --project src/Hosts/FormPlatform.Api
 ```
 

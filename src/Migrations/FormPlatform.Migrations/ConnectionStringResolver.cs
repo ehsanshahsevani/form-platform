@@ -64,6 +64,17 @@ public static class ConnectionStringResolver
 
 	private static string? TryResolveFromFile(string path)
 	{
+		return TryReadValue(
+			path,
+			"ConnectionStrings",
+			"Forms");
+	}
+
+	internal static string? TryReadValue(
+		string path,
+		string section,
+		string key)
+	{
 		if (File.Exists(path) == false)
 		{
 			return null;
@@ -72,20 +83,20 @@ public static class ConnectionStringResolver
 		var json = File.ReadAllText(path);
 		using var document = JsonDocument.Parse(json);
 
-		if (document.RootElement.TryGetProperty("ConnectionStrings", out var connectionStrings) == false)
+		if (document.RootElement.TryGetProperty(section, out var sectionElement) == false)
 		{
 			return null;
 		}
 
-		if (connectionStrings.TryGetProperty("Forms", out var forms) == false)
+		if (sectionElement.TryGetProperty(key, out var value) == false)
 		{
 			return null;
 		}
 
-		return forms.GetString();
+		return value.GetString();
 	}
 
-	private static string? FindHostAppsettingsPath()
+	internal static string? FindHostAppsettingsPath()
 	{
 		var starts = new[]
 		{

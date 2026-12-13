@@ -66,7 +66,10 @@ public sealed class SqlServerMigrationTests
 
 	private static void MigrateUp(string connection)
 	{
-		using var serviceProvider = DatabaseMigrator.CreateServiceProvider(connection);
+		using var serviceProvider = DatabaseMigrator.CreateServiceProvider(
+			connection,
+			null,
+			DatabaseProvider.SqlServer);
 		using var scope = serviceProvider.CreateScope();
 		var runner = scope.ServiceProvider.GetRequiredService<IMigrationRunner>();
 
@@ -75,7 +78,10 @@ public sealed class SqlServerMigrationTests
 
 	private static void RollbackAll(string connection)
 	{
-		using var serviceProvider = DatabaseMigrator.CreateServiceProvider(connection);
+		using var serviceProvider = DatabaseMigrator.CreateServiceProvider(
+			connection,
+			null,
+			DatabaseProvider.SqlServer);
 		using var scope = serviceProvider.CreateScope();
 		var runner = scope.ServiceProvider.GetRequiredService<IMigrationRunner>();
 

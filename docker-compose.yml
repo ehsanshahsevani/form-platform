@@ -1,0 +1,68 @@
+# FormPlatform stack: PostgreSQL (default) + FluentMigrator runner + API.
+#
+# Usage:
+#   docker compose up --build
+#
+# The `migrate` service creates the application database if it does not exist
+# and applies all migrations before the API starts.
+#
+# Configuration comes from environment variables (see .env.example). The
+# connection string uses the default database name `form_platform`.
+#
+# To use SQL Server instead of PostgreSQL:
+#   1. Replace the `db` image with mcr.microsoft.com/mssql/server:2022-latest
+#      and set SA_PASSWORD + ACCEPT_EULA instead of POSTGRES_*.
+#   2. Set DATABASE_PROVIDER=SqlServer.
+#   3. Change ConnectionStrings__Forms below to a SQL Server connection string
+#      (Server=db,1433;Database=form_platform;User Id=sa;Password=...).
+
+x-database-environment: &database-environment
+  ConnectionStrings__Forms: Host=db;Port=5432;Database=form_platform;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
+  Database__Provider: ${DATABASE_PROVIDER:-PostgreSql}
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    build:
+      context: .
+      dockerfile: src/Migrations/FormPlatform.Migrations/Dockerfile
+    environment: *database-environment
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      dockerfile: src/Hosts/FormPlatform.Api/Dockerfile
+    environment:
+      <<: *database-environment
+      ASPNETCORE_URLS: http://+:8080
+      # Local development stack. For Production, set ASPNETCORE_ENVIRONMENT=Production
+      # and provide the required secrets via environment variables
+      # (Cors__AllowedOrigins__0, Identity__Security__OtpHashKey, Authentication:Jwt:* signing keys).
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:

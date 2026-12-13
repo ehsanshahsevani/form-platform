@@ -73,7 +73,10 @@ public sealed class SqlServerPersistenceTests
             await using (var context = CreateContext(connection, tenantA))
             {
                 await SqlServerTestConnection.CreateEmptyDatabaseAsync(connection);
-                DatabaseMigrator.MigrateUp(connection);
+                DatabaseMigrator.MigrateUp(
+                    connection,
+                    null,
+                    DatabaseProvider.SqlServer);
 
                 var formModel = context.Model.FindEntityType(typeof(Form));
                 var versionModel = context.Model.FindEntityType(typeof(FormVersion));

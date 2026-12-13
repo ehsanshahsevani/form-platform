@@ -28,8 +28,14 @@ public static class IdentityInfrastructureRegistration
 			?? configuration.GetConnectionString("Forms");
 		if (string.IsNullOrWhiteSpace(connectionString) == true)
 		{
-			throw new InvalidOperationException("The Identity SQL Server connection string is not configured.");
+			throw new InvalidOperationException("The Identity database connection string is not configured.");
 		}
+
+		var databaseProvider = configuration["Database:Provider"] ?? "PostgreSql";
+		var isSqlServer = string.Equals(
+			databaseProvider,
+			"SqlServer",
+			StringComparison.OrdinalIgnoreCase) == true;
 
 		var settings = configuration
 			.GetSection("Identity:Security")
@@ -37,7 +43,18 @@ public static class IdentityInfrastructureRegistration
 		Validate(settings);
 		var otpHashKey = ResolveOtpHashKey(settings, environment);
 
-		services.AddDbContext<IdentityDbContext>(options => options.UseSqlServer(connectionString));
+		services.AddDbContext<IdentityDbContext>(
+			options =>
+			{
+				if (isSqlServer == true)
+				{
+					options.UseSqlServer(connectionString);
+				}
+				else
+				{
+					options.UseNpgsql(connectionString);
+				}
+			});
 		services.AddSingleton<IIdentityConfiguration>(new ConfiguredIdentityConfiguration(settings));
 		services.AddScoped<IPlatformUserStore, EfPlatformUserStore>();
 		services.AddScoped<IPlatformUserDirectory, PlatformUserDirectory>();

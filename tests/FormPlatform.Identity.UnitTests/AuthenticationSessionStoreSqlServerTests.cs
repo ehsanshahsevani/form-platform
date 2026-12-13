@@ -29,7 +29,8 @@ public sealed class AuthenticationSessionStoreSqlServerTests
 			await CreateEmptyDatabaseAsync(connection);
 			DatabaseMigrator.MigrateUp(
 				connection,
-				"FormPlatform.Migrations.Identity");
+				"FormPlatform.Migrations.Identity",
+				DatabaseProvider.SqlServer);
 
 			await using var context = CreateContext(connection);
 

@@ -35,7 +35,11 @@ public sealed class FormDbContext(DbContextOptions<FormDbContext> options, ITena
 
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
-		modelBuilder.ApplyConfigurationsFromAssembly(typeof(FormDbContext).Assembly);
+		var isSqlServer = Database.ProviderName == "Microsoft.EntityFrameworkCore.SqlServer";
+
+		modelBuilder.ApplyConfiguration(new FormConfiguration(isSqlServer));
+		modelBuilder.ApplyConfiguration(new FormVersionConfiguration(isSqlServer));
+		modelBuilder.ApplyConfiguration(new SubmissionConfiguration(isSqlServer));
 		modelBuilder.Entity<Form>()
 			.HasQueryFilter("ResolvedTenantContext", form => tenant.IsResolved)
 			.HasQueryFilter("TenantScope", form => form.TenantId == tenant.TenantId);

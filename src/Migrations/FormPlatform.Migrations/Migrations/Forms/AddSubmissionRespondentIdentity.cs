@@ -23,15 +23,15 @@ public sealed class AddSubmissionRespondentIdentity : Migration
 			.Nullable();
 
 		Execute.Sql(
-			"ALTER TABLE [Submissions] ADD CONSTRAINT [CK_Submissions_RespondentIdentity] " +
-			"CHECK (([ExternalSubjectId] IS NULL AND [IntegrationId] IS NULL AND [Issuer] IS NULL) " +
-			"OR ([ExternalSubjectId] IS NOT NULL AND [IntegrationId] IS NOT NULL AND [Issuer] IS NOT NULL))");
+			$"ALTER TABLE {MigrationSql.Quote("Submissions")} ADD CONSTRAINT {MigrationSql.Quote("CK_Submissions_RespondentIdentity")} " +
+			$"CHECK (({MigrationSql.Quote("ExternalSubjectId")} IS NULL AND {MigrationSql.Quote("IntegrationId")} IS NULL AND {MigrationSql.Quote("Issuer")} IS NULL) " +
+			$"OR ({MigrationSql.Quote("ExternalSubjectId")} IS NOT NULL AND {MigrationSql.Quote("IntegrationId")} IS NOT NULL AND {MigrationSql.Quote("Issuer")} IS NOT NULL))");
 	}
 
 	public override void Down()
 	{
 		Execute.Sql(
-			"ALTER TABLE [Submissions] DROP CONSTRAINT [CK_Submissions_RespondentIdentity]");
+			$"ALTER TABLE {MigrationSql.Quote("Submissions")} DROP CONSTRAINT {MigrationSql.Quote("CK_Submissions_RespondentIdentity")}");
 
 		Delete.Column("ExternalSubjectId")
 			.FromTable("Submissions");

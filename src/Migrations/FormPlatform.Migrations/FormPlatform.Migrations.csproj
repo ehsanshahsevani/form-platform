@@ -10,6 +10,8 @@
 		<PackageReference Include="FluentMigrator.Runner" />
 		<PackageReference Include="FluentMigrator.Runner.SqlServer" />
 		<PackageReference Include="Microsoft.Data.SqlClient" />
+		<PackageReference Include="FluentMigrator.Runner.Postgres" />
+		<PackageReference Include="Npgsql" />
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="../../Modules/Identity/FormPlatform.Identity.Infrastructure/FormPlatform.Identity.Infrastructure.csproj" />

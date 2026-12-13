@@ -64,15 +64,18 @@ public sealed class SqlServerFederatedRuntimeApiTests
 				await SqlServerTestConnection.CreateEmptyDatabaseAsync(formsConnection);
 				DatabaseMigrator.MigrateUp(
 					formsConnection,
-					"FormPlatform.Migrations.Forms");
+					"FormPlatform.Migrations.Forms",
+					DatabaseProvider.SqlServer);
 				await SqlServerTestConnection.CreateEmptyDatabaseAsync(integrationConnection);
 				DatabaseMigrator.MigrateUp(
 					integrationConnection,
-					"FormPlatform.Migrations.Integration");
+					"FormPlatform.Migrations.Integration",
+					DatabaseProvider.SqlServer);
 				await SqlServerTestConnection.CreateEmptyDatabaseAsync(tenantConnection);
 				DatabaseMigrator.MigrateUp(
 					tenantConnection,
-					"FormPlatform.Migrations.TenantManagement");
+					"FormPlatform.Migrations.TenantManagement",
+					DatabaseProvider.SqlServer);
 
 				var tenant = Tenant.Create(
 					$"federated-{Guid.NewGuid():N}",
@@ -424,6 +427,7 @@ public sealed class SqlServerFederatedRuntimeApiTests
 		{
 			builder.UseEnvironment("Development");
 			builder.UseSetting("ConnectionStrings:Forms", formsConnection);
+			builder.UseSetting("Database:Provider", "SqlServer");
 			builder.UseSetting("ConnectionStrings:Integration", integrationConnection);
 			builder.UseSetting("ConnectionStrings:TenantManagement", tenantConnection);
 			builder.UseSetting("Authentication:Jwt:Issuer", "https://form-platform.example.test");
