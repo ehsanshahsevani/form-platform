@@ -50,7 +50,7 @@
 
 ادمین از `GET /api/v1/field-types` فهرست نوع‌های ثبت‌شده، نوع داده، نسخهٔ تنظیمات، propertyهای پشتیبانی‌شده و تنظیم پیش‌فرض را می‌گیرد. در اطلاعات `standard.select`، property `options` به‌شکل آرایه‌ای از `{ value, label }` تعریف شده است. تنظیم پیش‌فرض برای شروع ویرایش `required: false`، `multiple: false` و `options: []` است؛ این تنظیم خالی برای ذخیره یا انتشار یک فیلد کافی نیست.
 
-در حال حاضر Endpoint جداگانه‌ای برای افزودن یک فیلد به‌تنهایی وجود ندارد. ادمین Schema کامل نسخهٔ Draft را با `PUT /api/v1/forms/{formId}/versions/{versionId}` می‌فرستد. برای ذخیرهٔ موفق Dropdown باید دست‌کم یک گزینه داشته باشد. این مسیر در [فایل درخواست‌های دستی API](../src/Hosts/FormPlatform.Api/FormPlatform.Api.http) نمونهٔ پایه دارد.
+در حال حاضر Endpoint جداگانه‌ای برای افزودن یک فیلد به‌تنهایی وجود ندارد. ادمین Schema کامل نسخهٔ Draft را با `PUT /api/v1/forms/{formId}/versions/{versionId}` می‌فرستد. برای ذخیرهٔ موفق Dropdown باید دست‌کم یک گزینه داشته باشد. این مسیر در [فایل درخواست‌های دستی API](../src/Presentation/FormPlatform.Api/FormPlatform.Api.http) نمونهٔ پایه دارد.
 
 قطعهٔ زیر بخش `fields`ی است که باید داخل درخت `pages → sections → fields` Schema قرار بگیرد:
 

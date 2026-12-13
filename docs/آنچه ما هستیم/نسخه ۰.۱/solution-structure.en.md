@@ -25,7 +25,7 @@ form-builder/
 - `Directory.Packages.props`: central versions for NuGet packages.
 - `docs/`: architecture, schema contract, technical decisions, and version snapshots.
 - `src/BuildingBlocks/`: shared contracts and components used across modules, such as operation results and tenant context.
-- `src/Hosts/FormPlatform.Api/`: the HTTP host; it registers endpoints and connects dependencies.
+- `src/Presentation/FormPlatform.Api/`: the HTTP host; it registers endpoints and connects dependencies.
 - `src/Modules/Forms/`: the Forms capability, split into four layers:
   - `Domain`: core form, version, and submission models and rules.
   - `Application`: use cases, schema validation, and repository contracts.

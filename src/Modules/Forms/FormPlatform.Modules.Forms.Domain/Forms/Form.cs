@@ -90,9 +90,13 @@ public sealed class Form : AggregateRoot<Guid>
 		var nextVersionNumber = _versions.Count == 0
 			? 1
 			: _versions.Max(version => version.VersionNumber) + 1;
+
 		var version = FormVersion.Create(Id, TenantId, nextVersionNumber, accessMode, now);
+
 		_versions.Add(version);
+
 		UpdatedAtUtc = now;
+
 		return version;
 	}
 

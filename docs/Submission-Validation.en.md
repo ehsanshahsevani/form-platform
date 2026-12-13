@@ -33,7 +33,7 @@ Response shape:
 ```
 
 Browser access is controlled by `Cors:AllowedOrigins` in
-`src/Hosts/FormPlatform.Api/appsettings.json`. An empty array allows any origin, header, and method;
+`src/Presentation/FormPlatform.Api/appsettings.json`. An empty array allows any origin, header, and method;
 listing exact origins restricts access to those origins. Wildcard origins cannot be combined with
 browser credential requests such as cookies. The current test flow uses the Tenant header.
 
@@ -195,14 +195,14 @@ are not localized through Resources yet. Client behavior should not depend on me
 
 To follow a request, start at the HTTP endpoint and move down to the repository:
 
-1. `src/Hosts/FormPlatform.Api/Program.cs` registers Application and Infrastructure services and
+1. `src/Presentation/FormPlatform.Api/Program.cs` registers Application and Infrastructure services and
    enables runtime routes with `MapRuntimeEndpoints()`. `UseTenantResolution()` resolves the request
    Tenant before endpoint execution.
-2. `src/Hosts/FormPlatform.Api/TenantResolutionMiddleware.cs` invokes the resolver and stores its
+2. `src/Presentation/FormPlatform.Api/TenantResolutionMiddleware.cs` invokes the resolver and stores its
    result in `ScopedTenantContext`. In Development, the resolver reads `X-Tenant-Id`.
-   `src/Hosts/FormPlatform.Api/TenantEndpointExtensions.cs` adds a filter to `/api/v1/runtime` that
+   `src/Presentation/FormPlatform.Api/TenantEndpointExtensions.cs` adds a filter to `/api/v1/runtime` that
    stops requests without a resolved Tenant with HTTP 400.
-3. `src/Hosts/FormPlatform.Api/Endpoints/RuntimeEndpoints.cs` maps the Runtime routes.
+3. `src/Presentation/FormPlatform.Api/Endpoints/RuntimeEndpoints.cs` maps the Runtime routes.
    `GetPublishedFormAsync` loads a version through `IFormsService`, returns 404 for a Draft, and
    converts the stored schema to JSON for the front end. `CreateSubmissionAsync` reads `data` from
    the body and passes its raw JSON to `ISubmissionManager.CreateAsync`; missing `data` returns 400.
@@ -224,19 +224,19 @@ To follow a request, start at the HTTP endpoint and move down to the repository:
    saves the entity. `SubmissionConfiguration.cs` configures the table and composite Tenant/Form/
    Version foreign keys; `FormDbContext.cs` applies the Tenant query filters.
 9. The result returns to `RuntimeEndpoints`. Success becomes `201 Created`; errors are converted by
-   `src/Hosts/FormPlatform.Api/ApiResultMapper.cs` to an HTTP status and Problem Details, including
+   `src/Presentation/FormPlatform.Api/ApiResultMapper.cs` to an HTTP status and Problem Details, including
    the `errors` array.
 
 ## Source files and what to look for
 
 | File | What it contains |
 |---|---|
-| `src/Hosts/FormPlatform.Api/Program.cs` | Service composition and middleware order; CORS registration and Runtime route mapping. |
-| `src/Hosts/FormPlatform.Api/TenantResolutionMiddleware.cs` | Places the resolver result into the request's current Tenant context. |
-| `src/Hosts/FormPlatform.Api/ScopedTenantContext.cs` | Holds the current Tenant and whether resolution succeeded for this request. |
-| `src/Hosts/FormPlatform.Api/TenantEndpointExtensions.cs` | Shared filter for Tenant-scoped endpoints; returns 400 when Tenant resolution failed. |
-| `src/Hosts/FormPlatform.Api/Endpoints/RuntimeEndpoints.cs` | Published schema retrieval, Submission creation, and Submission read routes; HTTP input enters the use case here. |
-| `src/Hosts/FormPlatform.Api/ApiResultMapper.cs` | Converts Application Results to HTTP status codes and Problem Details. |
+| `src/Presentation/FormPlatform.Api/Program.cs` | Service composition and middleware order; CORS registration and Runtime route mapping. |
+| `src/Presentation/FormPlatform.Api/TenantResolutionMiddleware.cs` | Places the resolver result into the request's current Tenant context. |
+| `src/Presentation/FormPlatform.Api/ScopedTenantContext.cs` | Holds the current Tenant and whether resolution succeeded for this request. |
+| `src/Presentation/FormPlatform.Api/TenantEndpointExtensions.cs` | Shared filter for Tenant-scoped endpoints; returns 400 when Tenant resolution failed. |
+| `src/Presentation/FormPlatform.Api/Endpoints/RuntimeEndpoints.cs` | Published schema retrieval, Submission creation, and Submission read routes; HTTP input enters the use case here. |
+| `src/Presentation/FormPlatform.Api/ApiResultMapper.cs` | Converts Application Results to HTTP status codes and Problem Details. |
 | `src/Modules/Forms/FormPlatform.Modules.Forms.Application/ISubmissionManager.cs` | The use case contract for creating, retrieving, and listing Submissions. |
 | `src/Modules/Forms/FormPlatform.Modules.Forms.Application/SubmissionManager.cs` | The order of Tenant, Published version, schema, data, entity creation, and persistence checks. |
 | `src/Modules/Forms/FormPlatform.Modules.Forms.Application/FormsService.cs` | Draft validation during version creation/editing and stricter validation during Publish; SubmissionManager rechecks the published schema before each submission. |
@@ -259,7 +259,7 @@ To follow a request, start at the HTTP endpoint and move down to the repository:
 | `src/Modules/Forms/FormPlatform.Modules.Forms.Infrastructure/FormDbContext.cs` | DbSets, EF configuration discovery, and Tenant query filters. |
 | `tests/FormPlatform.Api.IntegrationTests/ApiTests.cs` | An end-to-end example covering form setup, publish, runtime schema retrieval, valid/invalid values, and Tenant isolation. |
 
-Open `src/Hosts/FormPlatform.Api/FormPlatform.Api.http` alongside this guide to see the HTTP routes
+Open `src/Presentation/FormPlatform.Api/FormPlatform.Api.http` alongside this guide to see the HTTP routes
 and request bodies.
 
 ## Trace one validation failure through the code
@@ -281,10 +281,10 @@ Assume `age` must be an integer from 18 to 120, and the client sends `17.5`:
 
 | File | Responsibility |
 |---|---|
-| `src/Hosts/FormPlatform.Api/appsettings.json` | Holds the current `Cors:AllowedOrigins` value; an empty array allows all origins. |
-| `src/Hosts/FormPlatform.Api/ApiCorsSettings.cs` | Strongly typed CORS settings model. |
-| `src/Hosts/FormPlatform.Api/CorsRegistration.cs` | Reads the list; uses `AllowAnyOrigin` when it is empty and `WithOrigins` when populated; allows headers and methods. |
-| `src/Hosts/FormPlatform.Api/Program.cs` | Registers the policy and calls `UseCors()` before authentication and Tenant middleware so preflight requests can be answered. |
+| `src/Presentation/FormPlatform.Api/appsettings.json` | Holds the current `Cors:AllowedOrigins` value; an empty array allows all origins. |
+| `src/Presentation/FormPlatform.Api/ApiCorsSettings.cs` | Strongly typed CORS settings model. |
+| `src/Presentation/FormPlatform.Api/CorsRegistration.cs` | Reads the list; uses `AllowAnyOrigin` when it is empty and `WithOrigins` when populated; allows headers and methods. |
+| `src/Presentation/FormPlatform.Api/Program.cs` | Registers the policy and calls `UseCors()` before authentication and Tenant middleware so preflight requests can be answered. |
 
 This validates values against the published version's field contract. Complex business rules,
 browser-side validation, cross-field conditions, files, dates, and custom field types are not

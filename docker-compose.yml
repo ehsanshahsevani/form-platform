@@ -48,7 +48,7 @@ services:
   api:
     build:
       context: .
-      dockerfile: src/Hosts/FormPlatform.Api/Dockerfile
+      dockerfile: src/Presentation/FormPlatform.Api/Dockerfile
     environment:
       <<: *database-environment
       ASPNETCORE_URLS: http://+:8080

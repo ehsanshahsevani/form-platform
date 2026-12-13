@@ -50,7 +50,7 @@ When `multiple` is `false`, the response value is a string. When it is `true`, i
 
 The admin client calls `GET /api/v1/field-types` to discover registered type codes, data types, configuration versions, supported properties, and defaults. For `standard.select`, `options` is an array of `{ value, label }` items. Its starter configuration is `required: false`, `multiple: false`, and `options: []`; an empty option list is not valid for saving or publishing a field.
 
-There is currently no endpoint that adds an individual field. The admin sends the complete Draft schema to `PUT /api/v1/forms/{formId}/versions/{versionId}`. A successful update containing a Dropdown must include at least one option. The [manual API request file](../src/Hosts/FormPlatform.Api/FormPlatform.Api.http) contains the base workflow.
+There is currently no endpoint that adds an individual field. The admin sends the complete Draft schema to `PUT /api/v1/forms/{formId}/versions/{versionId}`. A successful update containing a Dropdown must include at least one option. The [manual API request file](../src/Presentation/FormPlatform.Api/FormPlatform.Api.http) contains the base workflow.
 
 This field object belongs under `pages → sections → fields` in the schema:
 

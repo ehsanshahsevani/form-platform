@@ -7,7 +7,7 @@ public static class ConnectionStringResolver
 	private const string ConnectionStringEnvironmentVariableName = "FORMPLATFORM_CONNECTION_STRING";
 	private const string FormsConnectionStringEnvironmentVariableName = "ConnectionStrings__Forms";
 	private const string AppsettingsFileName = "appsettings.json";
-	private const string HostAppsettingsRelativePath = "src/Hosts/FormPlatform.Api/appsettings.json";
+	private const string PresentationAppsettingsRelativePath = "src/Presentation/FormPlatform.Api/appsettings.json";
 
 	public static string Resolve()
 	{
@@ -37,22 +37,22 @@ public static class ConnectionStringResolver
 			return executableConnectionString;
 		}
 
-		var hostConnectionString = TryResolveFromHostAppsettings();
+		var presentationConnectionString = TryResolveFromPresentationAppsettings();
 
-		if (string.IsNullOrWhiteSpace(hostConnectionString) == false)
+		if (string.IsNullOrWhiteSpace(presentationConnectionString) == false)
 		{
-			return hostConnectionString;
+			return presentationConnectionString;
 		}
 
 		throw new InvalidOperationException(
 			"A database connection string is required. Set the FORMPLATFORM_CONNECTION_STRING " +
 			"environment variable, or configure ConnectionStrings:Forms in appsettings.json " +
-			"next to the executable (or in the Host appsettings.json during local development).");
+			"next to the executable (or in the API appsettings.json during local development).");
 	}
 
-	private static string? TryResolveFromHostAppsettings()
+	private static string? TryResolveFromPresentationAppsettings()
 	{
-		var appsettingsPath = FindHostAppsettingsPath();
+		var appsettingsPath = FindPresentationAppsettingsPath();
 
 		if (appsettingsPath == null)
 		{
@@ -96,7 +96,7 @@ public static class ConnectionStringResolver
 		return value.GetString();
 	}
 
-	internal static string? FindHostAppsettingsPath()
+	internal static string? FindPresentationAppsettingsPath()
 	{
 		var starts = new[]
 		{
@@ -112,7 +112,7 @@ public static class ConnectionStringResolver
 			{
 				var candidate = Path.Combine(
 					directory.FullName,
-					HostAppsettingsRelativePath);
+					PresentationAppsettingsRelativePath);
 
 				if (File.Exists(candidate) == true)
 				{

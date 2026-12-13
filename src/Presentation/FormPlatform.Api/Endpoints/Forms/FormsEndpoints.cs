@@ -15,7 +15,9 @@ internal static class FormsEndpoints
 		IHostEnvironment environment)
 	{
 		var forms = endpoints.MapTenantGroup("/api/v1/forms");
+
 		forms.AddEndpointFilter(TenantAdminEndpointFilter.InvokeAsync);
+
 		if (environment.IsDevelopment() == false)
 		{
 			forms.RequireAuthorization("management");

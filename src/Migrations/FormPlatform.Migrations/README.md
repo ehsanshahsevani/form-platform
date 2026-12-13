@@ -32,7 +32,7 @@ Resolved in this order:
 2. `ConnectionStrings__Forms` environment variable.
 3. `ConnectionStrings.Forms` in `appsettings.json` **next to the executable**
    (shipped with the project; copied to build/publish output).
-4. `ConnectionStrings.Forms` in `src/Hosts/FormPlatform.Api/appsettings.json`
+4. `ConnectionStrings.Forms` in `src/Presentation/FormPlatform.Api/appsettings.json`
    (searched upward from the current directory / executable directory; local development only).
 
 Empty values are treated as "not configured" and resolution falls through to the next source.

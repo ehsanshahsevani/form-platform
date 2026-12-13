@@ -84,10 +84,10 @@ Direct Trust is connected to Runtime through a separate authentication scheme. R
 Four DbContexts have independent migrations. Forms includes its initial migration and migrations for Access Mode and Submission identity. SQL Server tests against temporary empty databases passed for the baseline and upgrade through the latest migration for all four contexts. The configured persistent database was intentionally left unchanged. To apply migrations to that persistent local database, run:
 
 ```bash
-dotnet ef database update --project src/Modules/Identity/FormPlatform.Identity.Infrastructure/FormPlatform.Identity.Infrastructure.csproj --startup-project src/Hosts/FormPlatform.Api/FormPlatform.Api.csproj --context IdentityDbContext
-dotnet ef database update --project src/Modules/TenantManagement/FormPlatform.TenantManagement.Infrastructure/FormPlatform.TenantManagement.Infrastructure.csproj --startup-project src/Hosts/FormPlatform.Api/FormPlatform.Api.csproj --context TenantManagementDbContext
-dotnet ef database update --project src/Modules/Integration/FormPlatform.Integration.Infrastructure/FormPlatform.Integration.Infrastructure.csproj --startup-project src/Hosts/FormPlatform.Api/FormPlatform.Api.csproj --context IntegrationDbContext
-dotnet ef database update --project src/Modules/Forms/FormPlatform.Modules.Forms.Infrastructure/FormPlatform.Modules.Forms.Infrastructure.csproj --startup-project src/Hosts/FormPlatform.Api/FormPlatform.Api.csproj --context FormDbContext
+dotnet ef database update --project src/Modules/Identity/FormPlatform.Identity.Infrastructure/FormPlatform.Identity.Infrastructure.csproj --startup-project src/Presentation/FormPlatform.Api/FormPlatform.Api.csproj --context IdentityDbContext
+dotnet ef database update --project src/Modules/TenantManagement/FormPlatform.TenantManagement.Infrastructure/FormPlatform.TenantManagement.Infrastructure.csproj --startup-project src/Presentation/FormPlatform.Api/FormPlatform.Api.csproj --context TenantManagementDbContext
+dotnet ef database update --project src/Modules/Integration/FormPlatform.Integration.Infrastructure/FormPlatform.Integration.Infrastructure.csproj --startup-project src/Presentation/FormPlatform.Api/FormPlatform.Api.csproj --context IntegrationDbContext
+dotnet ef database update --project src/Modules/Forms/FormPlatform.Modules.Forms.Infrastructure/FormPlatform.Modules.Forms.Infrastructure.csproj --startup-project src/Presentation/FormPlatform.Api/FormPlatform.Api.csproj --context FormDbContext
 ```
 
 Configure the connection string under `ConnectionStrings:Identity`, `ConnectionStrings:TenantManagement`, or `ConnectionStrings:Integration`; each falls back to Forms if absent. Never place secrets in documentation or source control.
@@ -95,8 +95,8 @@ Configure the connection string under `ConnectionStrings:Identity`, `ConnectionS
 For local development, use User Secrets:
 
 ```bash
-dotnet user-secrets init --project src/Hosts/FormPlatform.Api/FormPlatform.Api.csproj
-dotnet user-secrets set "ConnectionStrings:Forms" "<enter the connection string locally>" --project src/Hosts/FormPlatform.Api/FormPlatform.Api.csproj
+dotnet user-secrets init --project src/Presentation/FormPlatform.Api/FormPlatform.Api.csproj
+dotnet user-secrets set "ConnectionStrings:Forms" "<enter the connection string locally>" --project src/Presentation/FormPlatform.Api/FormPlatform.Api.csproj
 ```
 
 The workflow in `.github/workflows/ci.yml` uses a GitHub Actions secret named `FORMPLATFORM_SQLSERVER_PASSWORD` for its temporary SQL Server. Define this secret in repository settings; its value is not stored in the workflow file.
@@ -130,7 +130,7 @@ Date: 2026-12-11
 | Build after invitation discovery and last-admin guard | `dotnet build FormPlatform.slnx --no-restore -m:1 -v:minimal` | Passed | Zero errors and warnings; Tenant management unit tests compiled |
 | Build after connecting Direct Trust to Runtime | `dotnet build FormPlatform.slnx --no-restore -m:1 -v:minimal` | Passed | Zero errors and warnings; authentication scheme and OpenAPI headers compiled |
 | Build after moving/configuring the rate limiter | `dotnet build FormPlatform.slnx --no-restore -m:1 -v:minimal` | Passed | Zero errors and warnings |
-| Forms model/migration synchronization | `dotnet ef migrations has-pending-model-changes --no-build --project src/Modules/Forms/FormPlatform.Modules.Forms.Infrastructure/FormPlatform.Modules.Forms.Infrastructure.csproj --startup-project src/Hosts/FormPlatform.Api/FormPlatform.Api.csproj --context FormDbContext` | Passed | Model matches the latest migration; the EF CLI is one patch behind the runtime |
+| Forms model/migration synchronization | `dotnet ef migrations has-pending-model-changes --no-build --project src/Modules/Forms/FormPlatform.Modules.Forms.Infrastructure/FormPlatform.Modules.Forms.Infrastructure.csproj --startup-project src/Presentation/FormPlatform.Api/FormPlatform.Api.csproj --context FormDbContext` | Passed | Model matches the latest migration; the EF CLI is one patch behind the runtime |
 | Model/migration synchronization for all four DbContexts | Ran `migrations has-pending-model-changes` for Identity, TenantManagement, Integration, and Forms | Passed | All four reported no changes since their latest migration; EF CLI is 10.0.14 and runtime is 10.0.15 |
 | Generate idempotent scripts for all four DbContexts | Ran `dotnet ef migrations script --idempotent --no-build` for each context | Passed | Scripts were generated under `/tmp/formplatform-*-idempotent.sql`; they were not applied to SQL Server |
 | Solution tests | `dotnet test FormPlatform.slnx --no-build -m:1 -v:normal` | Blocked | Before tests ran, VSTest could not create its local socket: `SocketException (13): Permission denied`; test results remain unverified |
@@ -138,7 +138,7 @@ Date: 2026-12-11
 | Tests after Tenant management APIs | `dotnet test FormPlatform.slnx --no-build -m:1 -v:minimal` | Blocked | All five test assemblies stopped with `SocketException (13): Permission denied`; no assertion ran |
 | Tests after final Tenant management changes | `dotnet test FormPlatform.slnx --no-build -m:1 -v:minimal` | Blocked | VSTest could not create its local listener; no tests started |
 | Tests after Direct Trust Runtime wiring | `dotnet test FormPlatform.slnx --no-build -m:1 -v:minimal` | Blocked | All five assemblies stopped before assertions with `SocketException (13): Permission denied` |
-| Apply Forms migrations | `dotnet ef database update --no-build --project src/Modules/Forms/FormPlatform.Modules.Forms.Infrastructure/FormPlatform.Modules.Forms.Infrastructure.csproj --startup-project src/Hosts/FormPlatform.Api/FormPlatform.Api.csproj --context FormDbContext` | Blocked | SQL Server connection failed with `SocketException (13): Permission denied`; database was not changed |
+| Apply Forms migrations | `dotnet ef database update --no-build --project src/Modules/Forms/FormPlatform.Modules.Forms.Infrastructure/FormPlatform.Modules.Forms.Infrastructure.csproj --startup-project src/Presentation/FormPlatform.Api/FormPlatform.Api.csproj --context FormDbContext` | Blocked | SQL Server connection failed with `SocketException (13): Permission denied`; database was not changed |
 | Docker access | `docker ps` | Blocked | Access to the Docker socket was denied |
 | Local SQL Server access | Check for a listener on TCP 1433 | Blocked | No local listener was observed; no migration or query was run |
 | Database migration state | `database update` or history query | Not Run | No database was changed during this review |
@@ -194,8 +194,8 @@ Static audit found that only a concurrent reuse race was detected: after a succe
 | Check | Command or method | Status | Result |
 |---|---|---|---|
 | Solution build after refresh-token history implementation | `dotnet build FormPlatform.slnx --no-restore -m:1 -v:minimal` | Passed | Zero warnings and zero errors |
-| Identity model/migration synchronization | `dotnet ef migrations has-pending-model-changes --no-build --project src/Modules/Identity/FormPlatform.Identity.Infrastructure/FormPlatform.Identity.Infrastructure.csproj --startup-project src/Hosts/FormPlatform.Api/FormPlatform.Api.csproj --context IdentityDbContext` | Passed | No pending model changes |
-| Generate Identity idempotent SQL | `dotnet ef migrations script --idempotent --no-build --project src/Modules/Identity/FormPlatform.Identity.Infrastructure/FormPlatform.Identity.Infrastructure.csproj --startup-project src/Hosts/FormPlatform.Api/FormPlatform.Api.csproj --context IdentityDbContext` | Passed | Generated SQL includes `AuthenticationRefreshTokens`, its Session FK, and unique token-hash index; the database was not changed |
+| Identity model/migration synchronization | `dotnet ef migrations has-pending-model-changes --no-build --project src/Modules/Identity/FormPlatform.Identity.Infrastructure/FormPlatform.Identity.Infrastructure.csproj --startup-project src/Presentation/FormPlatform.Api/FormPlatform.Api.csproj --context IdentityDbContext` | Passed | No pending model changes |
+| Generate Identity idempotent SQL | `dotnet ef migrations script --idempotent --no-build --project src/Modules/Identity/FormPlatform.Identity.Infrastructure/FormPlatform.Identity.Infrastructure.csproj --startup-project src/Presentation/FormPlatform.Api/FormPlatform.Api.csproj --context IdentityDbContext` | Passed | Generated SQL includes `AuthenticationRefreshTokens`, its Session FK, and unique token-hash index; the database was not changed |
 | Identity service workflow tests (password success/failure, OTP request/consume/replay, refresh reuse) | `dotnet test tests/FormPlatform.Identity.UnitTests/FormPlatform.Identity.UnitTests.csproj --no-build --filter FullyQualifiedName~AuthenticationServiceTests -m:1 -v:minimal` | Blocked | VSTest failed to create its local socket before running any assertion; these tests are compiled only |
 | SQL Server test for multi-generation replay detection and revocation | `dotnet test tests/FormPlatform.Identity.UnitTests/FormPlatform.Identity.UnitTests.csproj --no-build --filter FullyQualifiedName~AuthenticationSessionStoreSqlServerTests -m:1 -v:minimal` | Blocked | VSTest failed to create its local socket before running any assertion; no SQL assertion ran |
 
@@ -244,4 +244,4 @@ The empty-database migration and upgrade test is not a substitute for applying m
 
 ## Connection string in Git
 
-`src/Hosts/FormPlatform.Api/appsettings.json` is tracked by Git, and its current connection string matches HEAD; it was not removed or changed. The history check found a username/password SQL connection string in three commits. The same credential successfully connected to SQL Server for these tests, so it is currently valid. Per the request, the setting was retained and no history rewrite or credential change was performed. From a repository security perspective, a credential committed to Git should be treated as exposed and replaced with a new credential if remediation is required.
+`src/Presentation/FormPlatform.Api/appsettings.json` is tracked by Git, and its current connection string matches HEAD; it was not removed or changed. The history check found a username/password SQL connection string in three commits. The same credential successfully connected to SQL Server for these tests, so it is currently valid. Per the request, the setting was retained and no history rewrite or credential change was performed. From a repository security perspective, a credential committed to Git should be treated as exposed and replaced with a new credential if remediation is required.

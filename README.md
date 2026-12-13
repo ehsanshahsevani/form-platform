@@ -19,7 +19,7 @@ Set `ConnectionStrings:Forms` (and `Database:Provider`, default `PostgreSql`) to
 
 ```sh
 dotnet run --project src/Migrations/FormPlatform.Migrations
-dotnet run --project src/Hosts/FormPlatform.Api
+dotnet run --project src/Presentation/FormPlatform.Api
 ```
 
 Swagger UI is at `/swagger`; health is at `/health`. In Development, Forms requests require `X-Tenant-Id` and may include `X-User-Id`. The header resolver is not registered in other environments. Production Forms requests remain rejected until authenticated tenant resolution is connected. Never send tenant identity in request bodies.

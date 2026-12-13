@@ -31,7 +31,7 @@ X-Tenant-Id: {tenantId}
 }
 ```
 
-برای اتصال مرورگر فرانت، CORS در `src/Hosts/FormPlatform.Api/appsettings.json` از بخش
+برای اتصال مرورگر فرانت، CORS در `src/Presentation/FormPlatform.Api/appsettings.json` از بخش
 `Cors:AllowedOrigins` خوانده می‌شود. آرایهٔ خالی یعنی هر Origin، هر Header و هر Method مجاز است؛ با
 وارد کردن Originهای دقیق، فقط همان مبدأها مجاز می‌شوند. سیاست wildcard برای درخواست‌های دارای
 credential مرورگر (مثل cookie) قابل استفاده نیست؛ در حال حاضر API برای تست با Header مستأجر کار
@@ -196,14 +196,14 @@ X-Tenant-Id: {tenantId}
 
 برای دنبال‌کردن درخواست، از Endpoint شروع کنید و به‌ترتیب تا Repository جلو بروید:
 
-1. `src/Hosts/FormPlatform.Api/Program.cs` سرویس‌های Application و Infrastructure را ثبت می‌کند
+1. `src/Presentation/FormPlatform.Api/Program.cs` سرویس‌های Application و Infrastructure را ثبت می‌کند
    و با `MapRuntimeEndpoints()` مسیرهای Runtime را فعال می‌کند. `UseTenantResolution()` نیز Tenant
    درخواست را قبل از رسیدن به Endpoint در Context قرار می‌دهد.
-2. `src/Hosts/FormPlatform.Api/TenantResolutionMiddleware.cs` Resolver را فراخوانی می‌کند و نتیجه
+2. `src/Presentation/FormPlatform.Api/TenantResolutionMiddleware.cs` Resolver را فراخوانی می‌کند و نتیجه
    را در `ScopedTenantContext` می‌گذارد. در Development، Resolver هدر `X-Tenant-Id` را می‌خواند.
-   `src/Hosts/FormPlatform.Api/TenantEndpointExtensions.cs` برای گروه `/api/v1/runtime` فیلتر
+   `src/Presentation/FormPlatform.Api/TenantEndpointExtensions.cs` برای گروه `/api/v1/runtime` فیلتر
    می‌گذارد تا درخواست بدون Tenant معتبر با 400 متوقف شود.
-3. `src/Hosts/FormPlatform.Api/Endpoints/RuntimeEndpoints.cs` مسیرهای Runtime را ثبت می‌کند.
+3. `src/Presentation/FormPlatform.Api/Endpoints/RuntimeEndpoints.cs` مسیرهای Runtime را ثبت می‌کند.
    `GetPublishedFormAsync` نسخه را از `IFormsService` می‌گیرد، Draft را 404 می‌کند و Schema را
    برای فرانت به JSON تبدیل می‌کند. `CreateSubmissionAsync` مقدار `data` را از Body می‌گیرد و JSON
    خام آن را به `ISubmissionManager.CreateAsync` می‌دهد؛ نبودن `data` همین‌جا 400 می‌شود.
@@ -225,19 +225,19 @@ X-Tenant-Id: {tenantId}
    به DbContext اضافه و ذخیره می‌کند. `SubmissionConfiguration.cs` جدول و FKهای مرکب Tenant/Form/
    Version را تنظیم می‌کند؛ `FormDbContext.cs` نیز Query Filter مربوط به Tenant را اعمال می‌کند.
 9. نتیجه به `RuntimeEndpoints` برمی‌گردد. موفقیت با `201 Created` پاسخ داده می‌شود؛ خطا را
-   `src/Hosts/FormPlatform.Api/ApiResultMapper.cs` به HTTP status و Problem Details، از جمله
+   `src/Presentation/FormPlatform.Api/ApiResultMapper.cs` به HTTP status و Problem Details، از جمله
    آرایهٔ `errors`، تبدیل می‌کند.
 
 ## فایل‌های مرجع و نقش هرکدام
 
 | فایل | چه چیزی را در آن پیدا می‌کنید؟ |
 |---|---|
-| `src/Hosts/FormPlatform.Api/Program.cs` | ترکیب سرویس‌ها و ترتیب Middlewareها؛ محل ثبت CORS و مسیرهای Runtime. |
-| `src/Hosts/FormPlatform.Api/TenantResolutionMiddleware.cs` | تبدیل نتیجهٔ Resolver به Tenant جاری درخواست. |
-| `src/Hosts/FormPlatform.Api/ScopedTenantContext.cs` | نگهداری Tenant و وضعیت resolve شدن آن در طول درخواست. |
-| `src/Hosts/FormPlatform.Api/TenantEndpointExtensions.cs` | فیلتر مشترک Endpointهای Tenantدار و پاسخ 400 برای Tenant حل‌نشده. |
-| `src/Hosts/FormPlatform.Api/Endpoints/RuntimeEndpoints.cs` | مسیرهای دریافت Schema منتشرشده، ثبت Submission و خواندن Submission؛ اینجا ورودی HTTP به Use Case می‌رسد. |
-| `src/Hosts/FormPlatform.Api/ApiResultMapper.cs` | تبدیل Result لایهٔ Application به status code و قالب Problem Details. |
+| `src/Presentation/FormPlatform.Api/Program.cs` | ترکیب سرویس‌ها و ترتیب Middlewareها؛ محل ثبت CORS و مسیرهای Runtime. |
+| `src/Presentation/FormPlatform.Api/TenantResolutionMiddleware.cs` | تبدیل نتیجهٔ Resolver به Tenant جاری درخواست. |
+| `src/Presentation/FormPlatform.Api/ScopedTenantContext.cs` | نگهداری Tenant و وضعیت resolve شدن آن در طول درخواست. |
+| `src/Presentation/FormPlatform.Api/TenantEndpointExtensions.cs` | فیلتر مشترک Endpointهای Tenantدار و پاسخ 400 برای Tenant حل‌نشده. |
+| `src/Presentation/FormPlatform.Api/Endpoints/RuntimeEndpoints.cs` | مسیرهای دریافت Schema منتشرشده، ثبت Submission و خواندن Submission؛ اینجا ورودی HTTP به Use Case می‌رسد. |
+| `src/Presentation/FormPlatform.Api/ApiResultMapper.cs` | تبدیل Result لایهٔ Application به status code و قالب Problem Details. |
 | `src/Modules/Forms/FormPlatform.Modules.Forms.Application/ISubmissionManager.cs` | قرارداد Use Caseهای ساخت، دریافت تکی و فهرست Submission. |
 | `src/Modules/Forms/FormPlatform.Modules.Forms.Application/SubmissionManager.cs` | ترتیب اجرای کنترل Tenant، نسخهٔ منتشرشده، Schema، داده، ساخت Entity و ذخیره. |
 | `src/Modules/Forms/FormPlatform.Modules.Forms.Application/FormsService.cs` | اعتبارسنجی Draft هنگام ساخت/ویرایش نسخه و اعتبارسنجی سخت‌گیرانه‌تر هنگام Publish؛ SubmissionManager نیز Schema منتشرشده را پیش از هر ثبت دوباره بررسی می‌کند. |
@@ -260,7 +260,7 @@ X-Tenant-Id: {tenantId}
 | `src/Modules/Forms/FormPlatform.Modules.Forms.Infrastructure/FormDbContext.cs` | DbSetها، ثبت EF Configurationها و Query Filterهای Tenant. |
 | `tests/FormPlatform.Api.IntegrationTests/ApiTests.cs` | نمونهٔ یکپارچهٔ ساخت فرم، انتشار، دریافت Schema، ارسال مقدار معتبر/نامعتبر و بررسی Tenant. |
 
-برای شناخت خود Endpoint و شکل بدنه‌ها، فایل `src/Hosts/FormPlatform.Api/FormPlatform.Api.http` را هم
+برای شناخت خود Endpoint و شکل بدنه‌ها، فایل `src/Presentation/FormPlatform.Api/FormPlatform.Api.http` را هم
 کنار این سند باز کنید.
 
 ## دنبال‌کردن یک خطای نمونه در کد
@@ -281,10 +281,10 @@ X-Tenant-Id: {tenantId}
 
 | فایل | نقش |
 |---|---|
-| `src/Hosts/FormPlatform.Api/appsettings.json` | مقدار فعلی `Cors:AllowedOrigins` را نگه می‌دارد؛ آرایهٔ خالی یعنی همهٔ مبدأها مجازند. |
-| `src/Hosts/FormPlatform.Api/ApiCorsSettings.cs` | مدل strongly typed تنظیمات CORS است. |
-| `src/Hosts/FormPlatform.Api/CorsRegistration.cs` | آرایه را می‌خواند؛ در حالت خالی `AllowAnyOrigin` و در حالت پر `WithOrigins` را اعمال می‌کند؛ Header و Method را باز می‌گذارد. |
-| `src/Hosts/FormPlatform.Api/Program.cs` | سیاست را ثبت می‌کند و `UseCors()` را پیش از Middleware احراز هویت و Tenant اجرا می‌کند تا preflight پاسخ بگیرد. |
+| `src/Presentation/FormPlatform.Api/appsettings.json` | مقدار فعلی `Cors:AllowedOrigins` را نگه می‌دارد؛ آرایهٔ خالی یعنی همهٔ مبدأها مجازند. |
+| `src/Presentation/FormPlatform.Api/ApiCorsSettings.cs` | مدل strongly typed تنظیمات CORS است. |
+| `src/Presentation/FormPlatform.Api/CorsRegistration.cs` | آرایه را می‌خواند؛ در حالت خالی `AllowAnyOrigin` و در حالت پر `WithOrigins` را اعمال می‌کند؛ Header و Method را باز می‌گذارد. |
+| `src/Presentation/FormPlatform.Api/Program.cs` | سیاست را ثبت می‌کند و `UseCors()` را پیش از Middleware احراز هویت و Tenant اجرا می‌کند تا preflight پاسخ بگیرد. |
 
 این اعتبارسنجی مقدارها را با قرارداد نسخهٔ منتشرشده می‌سنجد؛ قواعد تجاری پیچیده، اعتبارسنجی سمت
 مرورگر، شرط‌های وابسته بین فیلدها، فایل، تاریخ و نوع‌های سفارشی هنوز پیاده‌سازی نشده‌اند.

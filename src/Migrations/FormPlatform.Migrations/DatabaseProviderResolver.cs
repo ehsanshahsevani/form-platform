@@ -39,20 +39,20 @@ public static class DatabaseProviderResolver
 			return Parse(executableProvider);
 		}
 
-		var hostAppsettingsPath = ConnectionStringResolver.FindHostAppsettingsPath();
-		string? hostProvider = null;
+		var presentationAppsettingsPath = ConnectionStringResolver.FindPresentationAppsettingsPath();
+		string? presentationProvider = null;
 
-		if (hostAppsettingsPath != null)
+		if (presentationAppsettingsPath != null)
 		{
-			hostProvider = ConnectionStringResolver.TryReadValue(
-				hostAppsettingsPath,
+			presentationProvider = ConnectionStringResolver.TryReadValue(
+				presentationAppsettingsPath,
 				SectionName,
 				KeyName);
 		}
 
-		if (string.IsNullOrWhiteSpace(hostProvider) == false)
+		if (string.IsNullOrWhiteSpace(presentationProvider) == false)
 		{
-			return Parse(hostProvider);
+			return Parse(presentationProvider);
 		}
 
 		return DatabaseProvider.PostgreSql;

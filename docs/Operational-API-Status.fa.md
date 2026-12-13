@@ -86,10 +86,10 @@ Direct Trust به‌عنوان Scheme احراز هویت مجزا به Runtime 
 چهار DbContext مستقل Migration دارند. Migrationهای Forms شامل Migration پایه و تغییرات Access Mode و هویت Submission است. تست SQL Server برای دیتابیس‌های موقت خالی و ارتقا تا آخرین نسخهٔ هر چهار Context پاس شده است؛ دیتابیس دائمی تنظیم‌شده عمداً تغییر نکرده است. برای اعمال روی دیتابیس محلی دائمی، دستورات زیر لازم‌اند:
 
 ```bash
-dotnet ef database update --project src/Modules/Identity/FormPlatform.Identity.Infrastructure/FormPlatform.Identity.Infrastructure.csproj --startup-project src/Hosts/FormPlatform.Api/FormPlatform.Api.csproj --context IdentityDbContext
-dotnet ef database update --project src/Modules/TenantManagement/FormPlatform.TenantManagement.Infrastructure/FormPlatform.TenantManagement.Infrastructure.csproj --startup-project src/Hosts/FormPlatform.Api/FormPlatform.Api.csproj --context TenantManagementDbContext
-dotnet ef database update --project src/Modules/Integration/FormPlatform.Integration.Infrastructure/FormPlatform.Integration.Infrastructure.csproj --startup-project src/Hosts/FormPlatform.Api/FormPlatform.Api.csproj --context IntegrationDbContext
-dotnet ef database update --project src/Modules/Forms/FormPlatform.Modules.Forms.Infrastructure/FormPlatform.Modules.Forms.Infrastructure.csproj --startup-project src/Hosts/FormPlatform.Api/FormPlatform.Api.csproj --context FormDbContext
+dotnet ef database update --project src/Modules/Identity/FormPlatform.Identity.Infrastructure/FormPlatform.Identity.Infrastructure.csproj --startup-project src/Presentation/FormPlatform.Api/FormPlatform.Api.csproj --context IdentityDbContext
+dotnet ef database update --project src/Modules/TenantManagement/FormPlatform.TenantManagement.Infrastructure/FormPlatform.TenantManagement.Infrastructure.csproj --startup-project src/Presentation/FormPlatform.Api/FormPlatform.Api.csproj --context TenantManagementDbContext
+dotnet ef database update --project src/Modules/Integration/FormPlatform.Integration.Infrastructure/FormPlatform.Integration.Infrastructure.csproj --startup-project src/Presentation/FormPlatform.Api/FormPlatform.Api.csproj --context IntegrationDbContext
+dotnet ef database update --project src/Modules/Forms/FormPlatform.Modules.Forms.Infrastructure/FormPlatform.Modules.Forms.Infrastructure.csproj --startup-project src/Presentation/FormPlatform.Api/FormPlatform.Api.csproj --context FormDbContext
 ```
 
 Connection String باید با کلیدهای Configuration مربوط به `ConnectionStrings:Identity`، `ConnectionStrings:TenantManagement` یا `ConnectionStrings:Integration` تنظیم شود؛ هرکدام در صورت نبود به Forms fallback دارند. هیچ Secretای را در مستندات یا مخزن قرار ندهید.
@@ -97,8 +97,8 @@ Connection String باید با کلیدهای Configuration مربوط به `Co
 برای اجرای محلی می‌توان از User Secrets استفاده کرد:
 
 ```bash
-dotnet user-secrets init --project src/Hosts/FormPlatform.Api/FormPlatform.Api.csproj
-dotnet user-secrets set "ConnectionStrings:Forms" "<connection-string را محلی وارد کنید>" --project src/Hosts/FormPlatform.Api/FormPlatform.Api.csproj
+dotnet user-secrets init --project src/Presentation/FormPlatform.Api/FormPlatform.Api.csproj
+dotnet user-secrets set "ConnectionStrings:Forms" "<connection-string را محلی وارد کنید>" --project src/Presentation/FormPlatform.Api/FormPlatform.Api.csproj
 ```
 
 Workflow در `.github/workflows/ci.yml` برای SQL Server موقت از GitHub Actions secret با نام `FORMPLATFORM_SQLSERVER_PASSWORD` استفاده می‌کند. این Secret باید در تنظیمات Repository تعریف شود؛ مقدار آن در فایل Workflow قرار نمی‌گیرد.
@@ -132,7 +132,7 @@ Bootstrap مدیر اولیه فقط با اجرای صریح `--bootstrap-platf
 | Build پس از نمایش دعوت‌های منتظر و محافظت آخرین Tenant Admin | `dotnet build FormPlatform.slnx --no-restore -m:1 -v:minimal` | Passed | صفر Error و صفر Warning؛ تست‌های جدید مدیریت Tenant نیز Compile شدند |
 | Build پس از اتصال Direct Trust به Runtime | `dotnet build FormPlatform.slnx --no-restore -m:1 -v:minimal` | Passed | صفر Error و صفر Warning؛ Scheme احراز هویت و Headerهای OpenAPI Compile شدند |
 | Build پس از جابه‌جایی و تنظیم Rate Limiter | `dotnet build FormPlatform.slnx --no-restore -m:1 -v:minimal` | Passed | صفر Error و صفر Warning |
-| همگامی Model و Migration فرم | `dotnet ef migrations has-pending-model-changes --no-build --project src/Modules/Forms/FormPlatform.Modules.Forms.Infrastructure/FormPlatform.Modules.Forms.Infrastructure.csproj --startup-project src/Hosts/FormPlatform.Api/FormPlatform.Api.csproj --context FormDbContext` | Passed | مدل با Migration آخر همگام است؛ ابزار EF یک patch عقب‌تر از Runtime است |
+| همگامی Model و Migration فرم | `dotnet ef migrations has-pending-model-changes --no-build --project src/Modules/Forms/FormPlatform.Modules.Forms.Infrastructure/FormPlatform.Modules.Forms.Infrastructure.csproj --startup-project src/Presentation/FormPlatform.Api/FormPlatform.Api.csproj --context FormDbContext` | Passed | مدل با Migration آخر همگام است؛ ابزار EF یک patch عقب‌تر از Runtime است |
 | همگامی Model/Migration هر چهار DbContext | اجرای `migrations has-pending-model-changes` برای Identity، TenantManagement، Integration و Forms | Passed | هر چهار مورد گفتند تغییری از آخرین Migration وجود ندارد؛ EF CLI نسخهٔ 10.0.14 و Runtime نسخهٔ 10.0.15 است |
 | تولید اسکریپت Idempotent هر چهار DbContext | اجرای `dotnet ef migrations script --idempotent --no-build` برای هر Context | Passed | اسکریپت‌ها در `/tmp/formplatform-*-idempotent.sql` تولید شدند؛ روی SQL Server اجرا نشدند |
 | اجرای تست‌های Solution | `dotnet test FormPlatform.slnx --no-build -m:1 -v:normal` | Blocked | تست‌رانر VSTest پیش از اجرای تست‌ها به‌دلیل `SocketException (13): Permission denied` نتوانست سوکت محلی بسازد؛ نتیجهٔ تست‌ها تأیید نشده است |
@@ -140,7 +140,7 @@ Bootstrap مدیر اولیه فقط با اجرای صریح `--bootstrap-platf
 | تست‌های Solution پس از APIهای Tenant/Membership | `dotnet test FormPlatform.slnx --no-build -m:1 -v:minimal` | Blocked | هر پنج Test Assembly پیش از اجرای تست‌ها با `SocketException (13): Permission denied` متوقف شدند؛ هیچ assertion اجرا نشد |
 | تست‌های Solution پس از تغییرات نهایی Tenant Management | `dotnet test FormPlatform.slnx --no-build -m:1 -v:minimal` | Blocked | همان خطای VSTest در ساخت listener محلی؛ هیچ تستی شروع نشد |
 | تست‌های Solution پس از اتصال Direct Trust | `dotnet test FormPlatform.slnx --no-build -m:1 -v:minimal` | Blocked | هر پنج Assembly پیش از اجرای assertion با `SocketException (13): Permission denied` متوقف شدند |
-| اعمال Migration فرم | `dotnet ef database update --no-build --project src/Modules/Forms/FormPlatform.Modules.Forms.Infrastructure/FormPlatform.Modules.Forms.Infrastructure.csproj --startup-project src/Hosts/FormPlatform.Api/FormPlatform.Api.csproj --context FormDbContext` | Blocked | اتصال SQL Server با `SocketException (13): Permission denied` برقرار نشد؛ دیتابیس تغییر نکرد |
+| اعمال Migration فرم | `dotnet ef database update --no-build --project src/Modules/Forms/FormPlatform.Modules.Forms.Infrastructure/FormPlatform.Modules.Forms.Infrastructure.csproj --startup-project src/Presentation/FormPlatform.Api/FormPlatform.Api.csproj --context FormDbContext` | Blocked | اتصال SQL Server با `SocketException (13): Permission denied` برقرار نشد؛ دیتابیس تغییر نکرد |
 | دسترسی Docker | `docker ps` | Blocked | دسترسی به Docker socket مجاز نبود |
 | دسترسی SQL Server محلی | بررسی listener روی TCP 1433 | Blocked | listener محلی مشاهده نشد؛ Migration یا query اجرا نشد |
 | وضعیت Migrationهای دیتابیس | اجرای `database update` یا query تاریخچه | Not Run | هیچ دیتابیسی در این بررسی تغییر نکرد |
@@ -196,8 +196,8 @@ Resolver اکنون سند JWKS مبهمی را که برای یک شناسهٔ 
 | بررسی | دستور یا روش | وضعیت | نتیجه |
 |---|---|---|---|
 | Build کل Solution پس از پیاده‌سازی تاریخچهٔ Refresh Token | `dotnet build FormPlatform.slnx --no-restore -m:1 -v:minimal` | Passed | صفر Warning و صفر Error |
-| همگامی مدل Identity با Migration | `dotnet ef migrations has-pending-model-changes --no-build --project src/Modules/Identity/FormPlatform.Identity.Infrastructure/FormPlatform.Identity.Infrastructure.csproj --startup-project src/Hosts/FormPlatform.Api/FormPlatform.Api.csproj --context IdentityDbContext` | Passed | تغییر Migration معوق گزارش نشد |
-| تولید SQL idempotent مربوط به Identity | `dotnet ef migrations script --idempotent --no-build --project src/Modules/Identity/FormPlatform.Identity.Infrastructure/FormPlatform.Identity.Infrastructure.csproj --startup-project src/Hosts/FormPlatform.Api/FormPlatform.Api.csproj --context IdentityDbContext` | Passed | SQL شامل جدول `AuthenticationRefreshTokens`، FK آن به Session و Index یکتای token hash است؛ دیتابیسی تغییر نکرد |
+| همگامی مدل Identity با Migration | `dotnet ef migrations has-pending-model-changes --no-build --project src/Modules/Identity/FormPlatform.Identity.Infrastructure/FormPlatform.Identity.Infrastructure.csproj --startup-project src/Presentation/FormPlatform.Api/FormPlatform.Api.csproj --context IdentityDbContext` | Passed | تغییر Migration معوق گزارش نشد |
+| تولید SQL idempotent مربوط به Identity | `dotnet ef migrations script --idempotent --no-build --project src/Modules/Identity/FormPlatform.Identity.Infrastructure/FormPlatform.Identity.Infrastructure.csproj --startup-project src/Presentation/FormPlatform.Api/FormPlatform.Api.csproj --context IdentityDbContext` | Passed | SQL شامل جدول `AuthenticationRefreshTokens`، FK آن به Session و Index یکتای token hash است؛ دیتابیسی تغییر نکرد |
 | تست‌های جریان Identity (موفق/ناموفق بودن رمز، درخواست/مصرف/replay OTP و reuse Refresh) | `dotnet test tests/FormPlatform.Identity.UnitTests/FormPlatform.Identity.UnitTests.csproj --no-build --filter FullyQualifiedName~AuthenticationServiceTests -m:1 -v:minimal` | Blocked | VSTest قبل از اجرای assertion نتوانست Socket محلی ایجاد کند؛ تست‌ها فقط Compile شده‌اند |
 | تست SQL Server برای تشخیص replay چند نسل و ابطال | `dotnet test tests/FormPlatform.Identity.UnitTests/FormPlatform.Identity.UnitTests.csproj --no-build --filter FullyQualifiedName~AuthenticationSessionStoreSqlServerTests -m:1 -v:minimal` | Blocked | VSTest پیش از اجرای assertion نتوانست Socket محلی ایجاد کند؛ هیچ assertion SQL اجرا نشد |
 
@@ -246,4 +246,4 @@ Resolver اکنون سند JWKS مبهمی را که برای یک شناسهٔ 
 
 ## بررسی Connection String در Git
 
-`src/Hosts/FormPlatform.Api/appsettings.json` در Git دنبال می‌شود و Connection String فعلی با مقدار HEAD یکسان است؛ مقدار آن در این گزارش چاپ نشده و از فایل حذف یا تغییر داده نشده است. بررسی تاریخچه، وجود رشتهٔ اتصال دارای نام کاربری و رمز را در 3 Commit نشان داد. همان Credential برای تست موفق SQL Server استفاده شد، پس در حال حاضر معتبر است. مطابق درخواست، فایل حفظ شد و History Rewrite یا تغییر Credential انجام نشد؛ از نظر امنیت Repository، Credential ثبت‌شده در Commitها باید افشاشده فرض شود و در صورت نیاز امنیتی با Credential تازه جایگزین شود.
+`src/Presentation/FormPlatform.Api/appsettings.json` در Git دنبال می‌شود و Connection String فعلی با مقدار HEAD یکسان است؛ مقدار آن در این گزارش چاپ نشده و از فایل حذف یا تغییر داده نشده است. بررسی تاریخچه، وجود رشتهٔ اتصال دارای نام کاربری و رمز را در 3 Commit نشان داد. همان Credential برای تست موفق SQL Server استفاده شد، پس در حال حاضر معتبر است. مطابق درخواست، فایل حفظ شد و History Rewrite یا تغییر Credential انجام نشد؛ از نظر امنیت Repository، Credential ثبت‌شده در Commitها باید افشاشده فرض شود و در صورت نیاز امنیتی با Credential تازه جایگزین شود.

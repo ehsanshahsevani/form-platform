@@ -38,6 +38,7 @@ public sealed class FormsService(
 		}
 
 		await repository.AddAsync(form, cancellationToken);
+
 		try
 		{
 			await repository.SaveChangesAsync(cancellationToken);
@@ -124,6 +125,7 @@ public sealed class FormsService(
 		}
 
 		var form = await repository.GetAsync(formId, tenant.TenantId, cancellationToken);
+
 		var version = form?.Versions.SingleOrDefault(item => item.Id == versionId);
 		if (form is null
 			|| form.Status != FormStatus.Active
@@ -254,7 +256,6 @@ public sealed class FormsService(
 		{
 			return Result<VersionResponse>.Failure(ToSchemaError(validation.Errors));
 		}
-
 		try
 		{
 			var publishedAtUtc = clock.UtcNow;
