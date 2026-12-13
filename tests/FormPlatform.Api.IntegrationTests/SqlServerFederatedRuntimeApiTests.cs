@@ -254,7 +254,7 @@ public sealed class SqlServerFederatedRuntimeApiTests
 				Assert.NotNull(persistedIntegration);
 				var integrationPermissions = persistedIntegration.Permissions
 					.Select(permission => permission.ToString())
-					.ToArray();
+					.ToHashSet(StringComparer.Ordinal);
 				var directTrustResult = await directTrustAuthenticator.ResolveAsync(
 					new AuthenticatedIntegrationClient(
 						integrationId,
