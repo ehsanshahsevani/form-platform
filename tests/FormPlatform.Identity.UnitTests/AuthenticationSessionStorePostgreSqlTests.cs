@@ -2,41 +2,38 @@ using FormPlatform.Identity.Domain.Sessions;
 using FormPlatform.Identity.Domain.Users;
 using FormPlatform.Identity.Infrastructure.Persistence;
 using FormPlatform.Migrations;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
 namespace FormPlatform.Identity.UnitTests;
 
-public sealed class AuthenticationSessionStoreSqlServerTests
+[CollectionDefinition("PostgreSQL integration", DisableParallelization = true)]
+public sealed class PostgreSqlIntegrationCollection
 {
-	[SqlServerFact]
+}
+
+[Collection("PostgreSQL integration")]
+public sealed class AuthenticationSessionStorePostgreSqlTests
+{
+	[PostgreSqlFact]
 	public async Task Refresh_token_rotation_retains_history_and_detects_reuse()
 	{
 		var serverConnection = GetConnectionString();
 		Assert.False(string.IsNullOrWhiteSpace(serverConnection));
 
-		var databaseName = $"FormPlatformIdentity_{Guid.NewGuid():N}";
-		var connection = new SqlConnectionStringBuilder(serverConnection!)
-		{
-			InitialCatalog = databaseName,
-			TrustServerCertificate = true
-		}.ConnectionString;
+		var connection = serverConnection!;
 		var nowUtc = DateTime.UtcNow;
 
-		try
 		{
-			await CreateEmptyDatabaseAsync(connection);
 			DatabaseMigrator.MigrateUp(
 				connection,
-				"FormPlatform.Migrations.Identity",
-				DatabaseProvider.SqlServer);
+				"FormPlatform.Migrations.Identity");
 
 			await using var context = CreateContext(connection);
 
 			var user = PlatformUser.Create(
 				PlatformPhoneNumber.Create("9172033053"),
-				PlatformEmailAddress.Create("refresh-test@example.test"),
+				PlatformEmailAddress.Create($"refresh-{Guid.NewGuid():N}@example.test"),
 				nowUtc);
 			await context.PlatformUsers.AddAsync(user);
 			await context.SaveChangesAsync();
@@ -98,45 +95,25 @@ public sealed class AuthenticationSessionStoreSqlServerTests
 			Assert.Equal(3, refreshTokens.Count);
 			Assert.All(refreshTokens, token => Assert.NotNull(token.RevokedAtUtc));
 		}
-		finally
-		{
-			await using var cleanup = CreateContext(connection);
-			await cleanup.Database.EnsureDeletedAsync();
-		}
-	}
-
-	private static async Task CreateEmptyDatabaseAsync(string connection)
-	{
-		var target = new SqlConnectionStringBuilder(connection);
-		var databaseName = target.InitialCatalog;
-		target.InitialCatalog = "master";
-
-		await using var sqlConnection = new SqlConnection(target.ConnectionString);
-		await sqlConnection.OpenAsync();
-		await using var command = new SqlCommand(
-			$"CREATE DATABASE [{databaseName}]",
-			sqlConnection);
-		await command.ExecuteNonQueryAsync();
 	}
 
 	private static string? GetConnectionString()
 	{
-		return Environment.GetEnvironmentVariable("FORM_PLATFORM_SQL_CONNECTION")
-			?? Environment.GetEnvironmentVariable("FORMPLATFORM_SQLSERVER");
+		return Environment.GetEnvironmentVariable("FORM_PLATFORM_POSTGRES_CONNECTION");
 	}
 
 	private static IdentityDbContext CreateContext(string connection)
 	{
 		var options = new DbContextOptionsBuilder<IdentityDbContext>()
-			.UseSqlServer(connection)
+			.UseNpgsql(connection)
 			.Options;
 		return new IdentityDbContext(options);
 	}
 }
 
-public sealed class SqlServerFactAttribute : FactAttribute
+public sealed class PostgreSqlFactAttribute : FactAttribute
 {
-	public SqlServerFactAttribute()
+	public PostgreSqlFactAttribute()
 	{
 		if (string.IsNullOrWhiteSpace(GetConnectionString()) == true
 			&& string.Equals(
@@ -144,13 +121,12 @@ public sealed class SqlServerFactAttribute : FactAttribute
 				"true",
 				StringComparison.OrdinalIgnoreCase) == false)
 		{
-			Skip = "Set FORM_PLATFORM_SQL_CONNECTION or FORMPLATFORM_SQLSERVER to run SQL Server persistence tests.";
+			Skip = "Set FORM_PLATFORM_POSTGRES_CONNECTION to run PostgreSQL persistence tests.";
 		}
 	}
 
 	private static string? GetConnectionString()
 	{
-		return Environment.GetEnvironmentVariable("FORM_PLATFORM_SQL_CONNECTION")
-			?? Environment.GetEnvironmentVariable("FORMPLATFORM_SQLSERVER");
+		return Environment.GetEnvironmentVariable("FORM_PLATFORM_POSTGRES_CONNECTION");
 	}
 }

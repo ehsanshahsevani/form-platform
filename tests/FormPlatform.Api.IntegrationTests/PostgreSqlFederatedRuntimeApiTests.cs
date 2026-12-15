@@ -18,7 +18,6 @@ using FormPlatform.TenantManagement.Domain.Tenants;
 using FormPlatform.TenantManagement.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -27,30 +26,29 @@ using Xunit;
 
 namespace FormPlatform.Api.IntegrationTests;
 
-public sealed class SqlServerFederatedRuntimeApiTests
+[Collection("PostgreSQL integration")]
+public sealed class PostgreSqlFederatedRuntimeApiTests
 {
 	private const string RuntimeAudience = "FormPlatform.Runtime";
 	private const string SubjectIssuer = "https://issuer.example.test";
 	private const string SubjectAudience = RuntimeAudience;
-	private const string ClientIdentifier = "forms-e2e-client";
-
-	[SqlServerFact]
-	public async Task Token_exchange_and_authenticated_runtime_use_sql_persisted_configuration()
+	[PostgreSqlFact]
+	public async Task Token_exchange_and_authenticated_runtime_use_postgresql_persisted_configuration()
 	{
-		var serverConnection = SqlServerTestConnection.GetConnectionString();
+		var serverConnection = PostgreSqlTestConnection.GetConnectionString();
 		Assert.False(string.IsNullOrWhiteSpace(serverConnection));
 
-		var formsConnection = CreateDatabaseConnection(serverConnection!, "FormPlatformFederatedForms");
-		var integrationConnection = CreateDatabaseConnection(serverConnection!, "FormPlatformFederatedIntegrations");
-		var tenantConnection = CreateDatabaseConnection(serverConnection!, "FormPlatformFederatedTenants");
+		var formsConnection = serverConnection!;
+		var integrationConnection = serverConnection!;
+		var tenantConnection = serverConnection!;
 		var tenantId = Guid.NewGuid();
+		var clientIdentifier = $"forms-e2e-{Guid.NewGuid():N}";
 
 		using var subjectSigningKey = RSA.Create(2048);
 		var subjectKeyId = $"test-key-{Guid.NewGuid():N}";
 
-		try
 		{
-			using var factory = new SqlServerFederatedRuntimeApiFactory(
+			using var factory = new PostgreSqlFederatedRuntimeApiFactory(
 				formsConnection,
 				integrationConnection,
 				tenantConnection);
@@ -61,21 +59,15 @@ public sealed class SqlServerFederatedRuntimeApiTests
 			await using (var scope = factory.Services.CreateAsyncScope())
 			{
 				var tenantDb = scope.ServiceProvider.GetRequiredService<TenantManagementDbContext>();
-				await SqlServerTestConnection.CreateEmptyDatabaseAsync(formsConnection);
 				DatabaseMigrator.MigrateUp(
 					formsConnection,
-					"FormPlatform.Migrations.Forms",
-					DatabaseProvider.SqlServer);
-				await SqlServerTestConnection.CreateEmptyDatabaseAsync(integrationConnection);
+					"FormPlatform.Migrations.Forms");
 				DatabaseMigrator.MigrateUp(
 					integrationConnection,
-					"FormPlatform.Migrations.Integration",
-					DatabaseProvider.SqlServer);
-				await SqlServerTestConnection.CreateEmptyDatabaseAsync(tenantConnection);
+					"FormPlatform.Migrations.Integration");
 				DatabaseMigrator.MigrateUp(
 					tenantConnection,
-					"FormPlatform.Migrations.TenantManagement",
-					DatabaseProvider.SqlServer);
+					"FormPlatform.Migrations.TenantManagement");
 
 				var tenant = Tenant.Create(
 					$"federated-{Guid.NewGuid():N}",
@@ -91,7 +83,7 @@ public sealed class SqlServerFederatedRuntimeApiTests
 					tenantId,
 					new CreateIntegrationRequest(
 						"Federated Runtime Test",
-						ClientIdentifier,
+						clientIdentifier,
 					[
 							IntegrationPermissionCodes.FormRuntimeAccess,
 							IntegrationPermissionCodes.SubmissionCreate
@@ -142,7 +134,7 @@ public sealed class SqlServerFederatedRuntimeApiTests
 
 			var nowUtc = DateTime.UtcNow;
 			var subjectToken = CreateSubjectToken(subjectSigningKey, subjectKeyId, nowUtc);
-			var encodedClientIdentifier = Uri.EscapeDataString(ClientIdentifier);
+			var encodedClientIdentifier = Uri.EscapeDataString(clientIdentifier);
 			var encodedClientSecret = Uri.EscapeDataString(credential.ClientSecret);
 			var basicCredentials = Convert.ToBase64String(
 				Encoding.UTF8.GetBytes($"{encodedClientIdentifier}:{encodedClientSecret}"));
@@ -333,44 +325,6 @@ public sealed class SqlServerFederatedRuntimeApiTests
 			using var invalidTokenResponse = await client.SendAsync(invalidTokenRequest);
 			Assert.Equal(HttpStatusCode.Unauthorized, invalidTokenResponse.StatusCode);
 		}
-		finally
-		{
-			var formsOptions = new DbContextOptionsBuilder<FormDbContext>()
-				.UseSqlServer(formsConnection)
-				.Options;
-			await using (var cleanup = new FormDbContext(
-				formsOptions,
-				new CleanupTenantContext(tenantId)))
-			{
-				await cleanup.Database.EnsureDeletedAsync();
-			}
-
-			var integrationOptions = new DbContextOptionsBuilder<IntegrationDbContext>()
-				.UseSqlServer(integrationConnection)
-				.Options;
-			await using (var cleanup = new IntegrationDbContext(integrationOptions))
-			{
-				await cleanup.Database.EnsureDeletedAsync();
-			}
-
-			var tenantOptions = new DbContextOptionsBuilder<TenantManagementDbContext>()
-				.UseSqlServer(tenantConnection)
-				.Options;
-			await using (var cleanup = new TenantManagementDbContext(tenantOptions))
-			{
-				await cleanup.Database.EnsureDeletedAsync();
-			}
-		}
-	}
-
-	private static string CreateDatabaseConnection(string serverConnection, string databasePrefix)
-	{
-		var databaseName = $"{databasePrefix}_{Guid.NewGuid():N}";
-		return new SqlConnectionStringBuilder(serverConnection)
-		{
-			InitialCatalog = databaseName,
-			TrustServerCertificate = true
-		}.ConnectionString;
 	}
 
 	private static string CreateSubjectToken(RSA signingKey, string keyId, DateTime nowUtc)
@@ -410,15 +364,7 @@ public sealed class SqlServerFederatedRuntimeApiTests
 		return parsed.Audiences.Single();
 	}
 
-	private sealed class CleanupTenantContext(Guid tenantId) : ITenantContext
-	{
-		public Guid TenantId { get; } = tenantId;
-		public Guid? UserId { get; } = null;
-		public bool IsResolved { get; } = true;
-		public TenantResolutionSource Source { get; } = TenantResolutionSource.AuthenticatedClaim;
-	}
-
-	private sealed class SqlServerFederatedRuntimeApiFactory(
+	private sealed class PostgreSqlFederatedRuntimeApiFactory(
 		string formsConnection,
 		string integrationConnection,
 		string tenantConnection) : WebApplicationFactory<Program>
@@ -427,7 +373,6 @@ public sealed class SqlServerFederatedRuntimeApiTests
 		{
 			builder.UseEnvironment("Development");
 			builder.UseSetting("ConnectionStrings:Forms", formsConnection);
-			builder.UseSetting("Database:Provider", "SqlServer");
 			builder.UseSetting("ConnectionStrings:Integration", integrationConnection);
 			builder.UseSetting("ConnectionStrings:TenantManagement", tenantConnection);
 			builder.UseSetting("Authentication:Jwt:Issuer", "https://form-platform.example.test");

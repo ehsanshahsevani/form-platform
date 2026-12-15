@@ -22,17 +22,10 @@ public sealed class AddSubmissionRespondentIdentity : Migration
 			.AsString(512)
 			.Nullable();
 
-		Execute.Sql(
-			$"ALTER TABLE {MigrationSql.Quote("Submissions")} ADD CONSTRAINT {MigrationSql.Quote("CK_Submissions_RespondentIdentity")} " +
-			$"CHECK (({MigrationSql.Quote("ExternalSubjectId")} IS NULL AND {MigrationSql.Quote("IntegrationId")} IS NULL AND {MigrationSql.Quote("Issuer")} IS NULL) " +
-			$"OR ({MigrationSql.Quote("ExternalSubjectId")} IS NOT NULL AND {MigrationSql.Quote("IntegrationId")} IS NOT NULL AND {MigrationSql.Quote("Issuer")} IS NOT NULL))");
 	}
 
 	public override void Down()
 	{
-		Execute.Sql(
-			$"ALTER TABLE {MigrationSql.Quote("Submissions")} DROP CONSTRAINT {MigrationSql.Quote("CK_Submissions_RespondentIdentity")}");
-
 		Delete.Column("ExternalSubjectId")
 			.FromTable("Submissions");
 

@@ -1,15 +1,17 @@
 # Operational API Status
 
 This document records the current state of authentication, tenant, and integration APIs. A generated migration or successful build does not mean an end-to-end flow is ready.
-Older reports are retained below as history; the “Current status” and “Latest SQL Server run” sections are authoritative for the current state.
+Older reports are retained below as history; only “Current status” describes the current state.
 
-## Current status as of 2026-12-11
+## Current status as of 2026-12-15
 
-The full solution build succeeded with zero warnings and errors. The complete `dotnet test FormPlatform.slnx --no-build -m:1 -v:minimal` run used the configured connection string in the child process without displaying its value and reported **176 passed, zero failed, and zero skipped**. SQL Server tests created temporary databases for all four DbContexts, applied each baseline migration and upgraded to the latest migration, and passed Forms persistence and Identity refresh-token history checks.
+PostgreSQL/Npgsql is the project's only supported provider. Handwritten SQL was removed from migrations, repositories, and EF configuration; migrations use the FluentMigrator DSL. The full solution build succeeded with zero warnings and errors. `dotnet test FormPlatform.slnx --no-build -m:1 -v:minimal` reported **178 passed, zero failed, and 5 skipped**. The five PostgreSQL tests were skipped because `FORM_PLATFORM_POSTGRES_CONNECTION` is not configured, so PostgreSQL migration and persistence behavior was not verified in this run. No database was changed.
 
-This verifies the tested migrations and persistence paths on SQL Server. It does not mean every Identity, Tenant, Integration, Token Exchange, and Direct Trust scenario has been exercised end-to-end from a live API host to the database. Those flows still need an end-to-end run in the delivery environment with the required test issuer/SMS dependencies. No migration was applied to the configured persistent database.
+## Historical SQL Server verification through 2026-12-11
 
-## Audit summary
+An earlier run passed SQL Server migration and persistence tests. That result is historical and does not describe the current supported provider, which is PostgreSQL.
+
+## Historical capability snapshot through 2026-12-11
 
 | Capability | Status | Evidence/limit |
 |---|---|---|

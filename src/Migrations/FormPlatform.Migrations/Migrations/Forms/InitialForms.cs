@@ -8,7 +8,7 @@ public sealed class InitialForms : Migration
 {
 	public override void Up()
 	{
-		var formsTable = Create.Table("Forms")
+		Create.Table("Forms")
 			.WithColumn("Id").AsGuid().PrimaryKey().NotNullable()
 			.WithColumn("TenantId").AsGuid().NotNullable()
 			.WithColumn("Code").AsString(100).NotNullable()
@@ -18,16 +18,11 @@ public sealed class InitialForms : Migration
 			.WithColumn("CreatedAtUtc").AsDateTime2().NotNullable()
 			.WithColumn("UpdatedAtUtc").AsDateTime2().NotNullable();
 
-		if (MigrationSql.IsSqlServer == true)
-		{
-			formsTable.WithColumn("RowVersion").AsCustom("rowversion").NotNullable();
-		}
-
 		Create.UniqueConstraint("AK_Forms_TenantId_Id")
 			.OnTable("Forms")
 			.Columns("TenantId", "Id");
 
-		var formVersionsTable = Create.Table("FormVersions")
+		Create.Table("FormVersions")
 			.WithColumn("Id").AsGuid().PrimaryKey().NotNullable()
 			.WithColumn("FormId").AsGuid().NotNullable()
 			.WithColumn("TenantId").AsGuid().NotNullable()
@@ -35,26 +30,12 @@ public sealed class InitialForms : Migration
 			.WithColumn("SchemaVersion").AsInt32().NotNullable()
 			.WithColumn("Status").AsInt32().NotNullable()
 			.WithColumn("CreatedAtUtc").AsDateTime2().NotNullable()
-			.WithColumn("PublishedAtUtc").AsDateTime2().Nullable();
-
-		if (MigrationSql.IsSqlServer == true)
-		{
-			formVersionsTable.WithColumn("Schema").AsCustom("nvarchar(max)").NotNullable();
-			formVersionsTable.WithColumn("RowVersion").AsCustom("rowversion").NotNullable();
-		}
-		else
-		{
-			formVersionsTable.WithColumn("Schema").AsString().NotNullable();
-		}
+			.WithColumn("PublishedAtUtc").AsDateTime2().Nullable()
+			.WithColumn("Schema").AsString().NotNullable();
 
 		Create.UniqueConstraint("AK_FormVersions_TenantId_FormId_Id")
 			.OnTable("FormVersions")
 			.Columns("TenantId", "FormId", "Id");
-
-		Execute.Sql(
-			$"ALTER TABLE {MigrationSql.Quote("FormVersions")} ADD CONSTRAINT {MigrationSql.Quote("CK_FormVersions_PublicationState")} " +
-			$"CHECK (({MigrationSql.Quote("Status")} = 0 AND {MigrationSql.Quote("PublishedAtUtc")} IS NULL) " +
-			$"OR ({MigrationSql.Quote("Status")} IN (1, 2) AND {MigrationSql.Quote("PublishedAtUtc")} IS NOT NULL))");
 
 		Create.ForeignKey("FK_FormVersions_Forms_TenantId_FormId")
 			.FromTable("FormVersions")
@@ -63,21 +44,13 @@ public sealed class InitialForms : Migration
 			.PrimaryColumns("TenantId", "Id")
 			.OnDelete(Rule.Cascade);
 
-		var submissionsTable = Create.Table("Submissions")
+		Create.Table("Submissions")
 			.WithColumn("Id").AsGuid().PrimaryKey().NotNullable()
 			.WithColumn("TenantId").AsGuid().NotNullable()
 			.WithColumn("FormId").AsGuid().NotNullable()
 			.WithColumn("FormVersionId").AsGuid().NotNullable()
-			.WithColumn("CreatedAtUtc").AsDateTime2().NotNullable();
-
-		if (MigrationSql.IsSqlServer == true)
-		{
-			submissionsTable.WithColumn("DataJson").AsCustom("nvarchar(max)").NotNullable();
-		}
-		else
-		{
-			submissionsTable.WithColumn("DataJson").AsString().NotNullable();
-		}
+			.WithColumn("CreatedAtUtc").AsDateTime2().NotNullable()
+			.WithColumn("DataJson").AsString().NotNullable();
 
 		Create.ForeignKey("FK_Submissions_FormVersions_TenantId_FormId_FormVersionId")
 			.FromTable("Submissions")

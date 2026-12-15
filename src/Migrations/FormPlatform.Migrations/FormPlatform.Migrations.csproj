@@ -8,8 +8,6 @@
 	<ItemGroup>
 		<PackageReference Include="FluentMigrator" />
 		<PackageReference Include="FluentMigrator.Runner" />
-		<PackageReference Include="FluentMigrator.Runner.SqlServer" />
-		<PackageReference Include="Microsoft.Data.SqlClient" />
 		<PackageReference Include="FluentMigrator.Runner.Postgres" />
 		<PackageReference Include="Npgsql" />
 	</ItemGroup>

@@ -31,12 +31,6 @@ public static class IdentityInfrastructureRegistration
 			throw new InvalidOperationException("The Identity database connection string is not configured.");
 		}
 
-		var databaseProvider = configuration["Database:Provider"] ?? "PostgreSql";
-		var isSqlServer = string.Equals(
-			databaseProvider,
-			"SqlServer",
-			StringComparison.OrdinalIgnoreCase) == true;
-
 		var settings = configuration
 			.GetSection("Identity:Security")
 			.Get<IdentitySecuritySettings>() ?? new IdentitySecuritySettings();
@@ -44,17 +38,7 @@ public static class IdentityInfrastructureRegistration
 		var otpHashKey = ResolveOtpHashKey(settings, environment);
 
 		services.AddDbContext<IdentityDbContext>(
-			options =>
-			{
-				if (isSqlServer == true)
-				{
-					options.UseSqlServer(connectionString);
-				}
-				else
-				{
-					options.UseNpgsql(connectionString);
-				}
-			});
+			options => options.UseNpgsql(connectionString));
 		services.AddSingleton<IIdentityConfiguration>(new ConfiguredIdentityConfiguration(settings));
 		services.AddScoped<IPlatformUserStore, EfPlatformUserStore>();
 		services.AddScoped<IPlatformUserDirectory, PlatformUserDirectory>();

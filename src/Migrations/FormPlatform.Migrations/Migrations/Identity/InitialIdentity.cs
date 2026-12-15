@@ -29,7 +29,7 @@ public sealed class InitialIdentity : Migration
 			.WithColumn("CreatedAtUtc").AsDateTime2().NotNullable()
 			.WithColumn("UpdatedAtUtc").AsDateTime2().NotNullable();
 
-		var authenticationSessionsTable = Create.Table("AuthenticationSessions")
+		Create.Table("AuthenticationSessions")
 			.WithColumn("Id").AsGuid().PrimaryKey().NotNullable()
 			.WithColumn("PlatformUserId").AsGuid().NotNullable()
 			.WithColumn("CreatedAtUtc").AsDateTime2().NotNullable()
@@ -39,16 +39,8 @@ public sealed class InitialIdentity : Migration
 			.WithColumn("RefreshTokenExpiresAtUtc").AsDateTime2().Nullable()
 			.WithColumn("RefreshTokenGeneration").AsInt32().NotNullable()
 			.WithColumn("ActiveTenantId").AsGuid().Nullable()
-			.WithColumn("IsPlatformAdminScope").AsBoolean().NotNullable();
-
-		if (MigrationSql.IsSqlServer == true)
-		{
-			authenticationSessionsTable.WithColumn("ActiveTenantRole").AsCustom("nvarchar(max)").Nullable();
-		}
-		else
-		{
-			authenticationSessionsTable.WithColumn("ActiveTenantRole").AsString().Nullable();
-		}
+			.WithColumn("IsPlatformAdminScope").AsBoolean().NotNullable()
+			.WithColumn("ActiveTenantRole").AsString().Nullable();
 
 		Create.UniqueConstraint("AK_AuthenticationSessions_Id_PlatformUserId")
 			.OnTable("AuthenticationSessions")
@@ -121,10 +113,10 @@ public sealed class InitialIdentity : Migration
 			.OnColumn("PlatformUserId").Ascending()
 			.OnColumn("RevokedAtUtc").Ascending();
 
-		Execute.Sql(
-			$"CREATE UNIQUE INDEX {MigrationSql.Quote("IX_AuthenticationSessions_RefreshTokenHash")} " +
-			$"ON {MigrationSql.Quote("AuthenticationSessions")} ({MigrationSql.Quote("RefreshTokenHash")}) " +
-			$"WHERE {MigrationSql.Quote("RefreshTokenHash")} IS NOT NULL");
+		Create.Index("IX_AuthenticationSessions_RefreshTokenHash")
+			.OnTable("AuthenticationSessions")
+			.OnColumn("RefreshTokenHash").Ascending()
+			.WithOptions().Unique();
 
 		Create.Index("IX_OtpChallenges_NormalizedPhoneNumber_Purpose_CreatedAtUtc")
 			.OnTable("OtpChallenges")

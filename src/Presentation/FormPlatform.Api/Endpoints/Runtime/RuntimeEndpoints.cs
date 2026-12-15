@@ -30,6 +30,8 @@ internal static class RuntimeEndpoints
 		runtime.MapGet(
 			"/forms/{formId:guid}/versions/{versionId:guid}",
 			GetAuthenticatedFormAsync);
+		runtime.MapGet("/forms/{formId:guid}", GetLatestAuthenticatedFormAsync);
+		runtime.MapGet("/forms/resolve", GetAuthenticatedFormByLocationAsync);
 		runtime.MapPost(
 			"/forms/{formId:guid}/versions/{versionId:guid}/submissions",
 			CreateAuthenticatedSubmissionAsync);
@@ -60,6 +62,40 @@ internal static class RuntimeEndpoints
 		}
 
 		var result = await service.GetAuthenticatedIntegrationVersionAsync(formId, versionId, cancellationToken);
+		return ApiResultMapper.Map(result, version => Results.Ok(ToRuntimeForm(version)));
+	}
+
+	private static async Task<IResult> GetLatestAuthenticatedFormAsync(
+		Guid formId,
+		IFormsService service,
+		IExternalRespondentContext respondent,
+		CancellationToken cancellationToken)
+	{
+		if (respondent.IsAuthenticated == false || respondent.CanAccessFormRuntime == false)
+		{
+			return Results.Forbid();
+		}
+
+		var result = await service.GetRuntimeVersionAsync(formId, cancellationToken);
+		return ApiResultMapper.Map(result, version => Results.Ok(ToRuntimeForm(version)));
+	}
+
+	private static async Task<IResult> GetAuthenticatedFormByLocationAsync(
+		[FromQuery(Name = "namespace")] string namespaceKey,
+		[FromQuery] string locationKey,
+		IFormsService service,
+		IExternalRespondentContext respondent,
+		CancellationToken cancellationToken)
+	{
+		if (respondent.IsAuthenticated == false || respondent.CanAccessFormRuntime == false)
+		{
+			return Results.Forbid();
+		}
+
+		var result = await service.GetRuntimeVersionByLocationAsync(
+			namespaceKey,
+			locationKey,
+			cancellationToken);
 		return ApiResultMapper.Map(result, version => Results.Ok(ToRuntimeForm(version)));
 	}
 

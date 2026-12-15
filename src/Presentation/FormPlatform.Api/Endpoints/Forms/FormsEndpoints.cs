@@ -25,12 +25,29 @@ internal static class FormsEndpoints
 
 		forms.MapPost("", CreateFormAsync);
 		forms.MapGet("", ListFormsAsync);
+		forms.MapGet("/available", ListAvailableFormsAsync);
+		forms.MapPost("/platform/{platformFormId:guid}/customization", CreateCustomizationAsync);
 		forms.MapGet("/{formId:guid}", GetFormAsync);
 		forms.MapGet("/{formId:guid}/versions/{versionId:guid}", GetVersionAsync);
 		forms.MapPost("/{formId:guid}/versions", CreateVersionAsync);
 		forms.MapPut("/{formId:guid}/versions/{versionId:guid}", UpdateVersionAsync);
 		forms.MapPost("/{formId:guid}/versions/{versionId:guid}/publish", PublishVersionAsync);
 		forms.MapGet("/{formId:guid}/submissions", ListSubmissionsAsync);
+
+		var platformForms = endpoints.MapGroup("/api/v1/platform/forms");
+		platformForms.AddEndpointFilter(PlatformAdminEndpointFilter.InvokeAsync);
+		if (environment.IsDevelopment() == false)
+		{
+			platformForms.RequireAuthorization("management");
+		}
+
+		platformForms.MapPost("", CreatePlatformFormAsync);
+		platformForms.MapGet("", ListPlatformFormsAsync);
+		platformForms.MapGet("/{formId:guid}", GetPlatformFormAsync);
+		platformForms.MapGet("/{formId:guid}/versions", ListPlatformVersionsAsync);
+		platformForms.MapPost("/{formId:guid}/versions", CreatePlatformVersionAsync);
+		platformForms.MapPut("/{formId:guid}/versions/{versionId:guid}", UpdatePlatformVersionAsync);
+		platformForms.MapPost("/{formId:guid}/versions/{versionId:guid}/publish", PublishPlatformVersionAsync);
 
 		return endpoints;
 	}
@@ -49,6 +66,89 @@ internal static class FormsEndpoints
 		CancellationToken cancellationToken)
 	{
 		var result = await service.ListAsync(cancellationToken);
+		return ApiResultMapper.Map(result, OkResponse);
+	}
+
+	private static async Task<IResult> ListPlatformFormsAsync(
+		IFormsService service,
+		CancellationToken cancellationToken)
+	{
+		var result = await service.ListPlatformAsync(cancellationToken);
+		return ApiResultMapper.Map(result, OkResponse);
+	}
+
+	private static async Task<IResult> ListAvailableFormsAsync(
+		IFormsService service,
+		CancellationToken cancellationToken)
+	{
+		var result = await service.ListPlatformAsync(cancellationToken);
+		return ApiResultMapper.Map(result, OkResponse);
+	}
+
+	private static async Task<IResult> CreateCustomizationAsync(
+		Guid platformFormId,
+		IFormsService service,
+		CancellationToken cancellationToken)
+	{
+		var result = await service.CreateCustomizationAsync(platformFormId, cancellationToken);
+		return ApiResultMapper.Map(result, CreateFormResponse);
+	}
+
+	private static async Task<IResult> CreatePlatformFormAsync(
+		[FromBody] CreatePlatformFormRequest request,
+		IFormsService service,
+		CancellationToken cancellationToken)
+	{
+		var result = await service.CreatePlatformAsync(request, cancellationToken);
+		return ApiResultMapper.Map(result, CreatePlatformFormResponse);
+	}
+
+	private static async Task<IResult> GetPlatformFormAsync(
+		Guid formId,
+		IFormsService service,
+		CancellationToken cancellationToken)
+	{
+		var result = await service.GetPlatformAsync(formId, cancellationToken);
+		return ApiResultMapper.Map(result, OkResponse);
+	}
+
+	private static async Task<IResult> ListPlatformVersionsAsync(
+		Guid formId,
+		IFormsService service,
+		CancellationToken cancellationToken)
+	{
+		var result = await service.ListPlatformVersionsAsync(formId, cancellationToken);
+		return ApiResultMapper.Map(result, OkResponse);
+	}
+
+	private static async Task<IResult> CreatePlatformVersionAsync(
+		Guid formId,
+		[FromBody] CreatePlatformVersionRequest request,
+		IFormsService service,
+		CancellationToken cancellationToken)
+	{
+		var result = await service.CreatePlatformVersionAsync(formId, request.Schema, cancellationToken);
+		return ApiResultMapper.Map(result, CreateVersionResponse);
+	}
+
+	private static async Task<IResult> UpdatePlatformVersionAsync(
+		Guid formId,
+		Guid versionId,
+		[FromBody] UpdateVersionRequest request,
+		IFormsService service,
+		CancellationToken cancellationToken)
+	{
+		var result = await service.UpdatePlatformVersionAsync(formId, versionId, request.Schema, cancellationToken);
+		return ApiResultMapper.Map(result, OkResponse);
+	}
+
+	private static async Task<IResult> PublishPlatformVersionAsync(
+		Guid formId,
+		Guid versionId,
+		IFormsService service,
+		CancellationToken cancellationToken)
+	{
+		var result = await service.PublishPlatformVersionAsync(formId, versionId, cancellationToken);
 		return ApiResultMapper.Map(result, OkResponse);
 	}
 
@@ -118,6 +218,11 @@ internal static class FormsEndpoints
 	private static IResult CreateFormResponse(FormResponse form)
 	{
 		return Results.Created($"/api/v1/forms/{form.Id}", form);
+	}
+
+	private static IResult CreatePlatformFormResponse(FormResponse form)
+	{
+		return Results.Created($"/api/v1/platform/forms/{form.Id}", form);
 	}
 
 	private static IResult CreateVersionResponse(VersionResponse version)

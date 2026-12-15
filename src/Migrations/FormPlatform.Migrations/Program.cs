@@ -8,16 +8,8 @@ public static class Program
 	public static void Main()
 	{
 		var connectionString = ConnectionStringResolver.Resolve();
-		var provider = DatabaseProviderResolver.Resolve();
-
-		DatabaseCreator.EnsureDatabaseExists(
-			connectionString,
-			provider);
-
 		using var serviceProvider = DatabaseMigrator.CreateServiceProvider(
-			connectionString,
-			null,
-			provider);
+			connectionString);
 		using var scope = serviceProvider.CreateScope();
 		var runner = scope.ServiceProvider.GetRequiredService<IMigrationRunner>();
 

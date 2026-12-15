@@ -1,6 +1,6 @@
 # Architecture
 
-FormPlatform remains a modular monolith. The API is the composition root; each module owns its domain rules, use cases, contracts, and SQL Server persistence.
+FormPlatform remains a modular monolith. The API is the composition root; each module owns its domain rules, use cases, contracts, and PostgreSQL persistence.
 
 ```mermaid
 graph TD
@@ -50,7 +50,7 @@ graph TD
 
 - Domain depends on Domain Abstractions only. It has no EF Core, ASP.NET Core, or Infrastructure references.
 - Application owns use-case orchestration and repository contracts. It depends on Domain, Forms Contracts, and the two neutral abstraction projects. Its DI extension uses only `Microsoft.Extensions.DependencyInjection.Abstractions`.
-- Infrastructure implements `IFormsRepository`. EF Core and SQL Server mapping stay inside this project. Provider-specific rowversion columns are shadow properties configured here, so Domain has no SQL Server concurrency type.
+- Infrastructure implements `IFormsRepository`. EF Core and PostgreSQL persistence stay inside this project. PostgreSQL's `xmin` concurrency token is configured here, so Domain remains provider-neutral.
 - The API composes Forms, Identity, TenantManagement, and Integration modules, applies authentication and tenant checks, maps application errors to HTTP responses, and logs unexpected exceptions without returning exception details.
 - Identity and TenantManagement have Domain, Application, and Contracts projects. Identity has no dependency on TenantManagement. TenantManagement Application may consume Identity Contracts for management session and token boundaries.
 - Integration has separate Domain, Application, and Contracts projects. It depends on TenantManagement Contracts only to validate Tenant availability; it has no dependency on Identity, Forms, Runtime, or Submission implementations.
@@ -59,9 +59,9 @@ graph TD
 
 ## Tenant and persistence boundaries
 
-Application use cases fail if tenant context is unresolved and always pass its tenant ID to repository queries. Infrastructure additionally checks that repository operations match the scoped tenant. EF Core global filters scope both Forms and FormVersions. A composite `(TenantId, FormId)` foreign key protects the parent relationship at the database level.
+Tenant-owned Forms and FormVersions are scoped to the resolved tenant. Platform base forms have no TenantId and are visible to tenant runtime resolution; a non-null `OwnerId` provides the persistence key scope (`Guid.Empty` is reserved for platform-owned records, while Tenant-owned records use their TenantId). Composite `(OwnerId, FormId)` and Submission-to-version foreign keys protect ownership at the database level. Submissions always retain the respondent TenantId separately from the form owner.
 
-Forms use tenant-scoped unique codes. Form versions have a unique `(FormId, VersionNumber)` index. Rowversion shadow properties protect aggregate version creation and version changes from concurrent writes. The repository translates EF concurrency and SQL Server unique constraint conflicts into an application-level persistence conflict.
+Forms use tenant-scoped unique codes. Form versions have a unique `(FormId, VersionNumber)` index. PostgreSQL's `xmin` concurrency token protects aggregate version creation and version changes from concurrent writes. The repository translates EF concurrency and PostgreSQL unique constraint conflicts into an application-level persistence conflict.
 
 EF `SaveChanges` validation prevents tracked published or retired versions from changing schema or publication time. A database check constraint also keeps publication status and timestamp consistent. Schema parsing uses `System.Text.Json` in Domain and verifies metadata, field shape, and distinct nonempty identifiers.
 
@@ -73,7 +73,7 @@ The old unversioned flat JSON shape is treated as schema version 1, matching the
 
 ## Extending persistence
 
-SQL Server is the only provider currently configured. To add another provider later, implement `IFormsRepository` in an Infrastructure adapter, add that provider's configuration and concurrency mapping there, and keep Domain and Application provider-neutral. Persistence tests should run against that provider's actual relational database; do not use EF InMemory to claim relational guarantees.
+PostgreSQL is the project's configured database provider. Persistence and migration tests run against PostgreSQL; EF InMemory is not used to claim relational guarantees. If another provider is approved later, isolate provider selection and mapping in Infrastructure and add persistence tests against that provider's actual relational database.
 
 ## Identity, TenantManagement, and Integration foundations
 

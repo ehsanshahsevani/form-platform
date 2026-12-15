@@ -16,6 +16,35 @@ public sealed class FormTests
 	}
 
 	[Fact]
+	public void Creates_platform_form_without_tenant_and_with_composite_location()
+	{
+		var form = Form.CreatePlatform("service-a", "Service A", null, "labrator", "service-123", Now);
+
+		Assert.Null(form.TenantId);
+		Assert.Equal("labrator", form.Namespace);
+		Assert.Equal("service-123", form.LocationKey);
+	}
+
+	[Fact]
+	public void Tenant_customization_copies_the_published_source_version()
+	{
+		var platformForm = Form.CreatePlatform("service-a", "Service A", null, "labrator", "service-123", Now);
+		var sourceVersion = platformForm.CreateDraftVersion(Now);
+		sourceVersion.UpdateSchema(ValidSchema);
+		sourceVersion.Publish(Now.AddMinutes(1));
+		platformForm.Activate(Now.AddMinutes(1));
+
+		var customization = Form.CreateCustomization(Guid.NewGuid(), platformForm, sourceVersion, Now.AddMinutes(2));
+		var customizedVersion = Assert.Single(customization.Versions);
+
+		Assert.Equal(platformForm.Id, customization.BaseFormId);
+		Assert.Equal(sourceVersion.Id, customization.BaseFormVersionId);
+		Assert.Equal(sourceVersion.Schema, customizedVersion.Schema);
+		Assert.Equal(FormVersionStatus.Draft, customizedVersion.Status);
+		Assert.NotEqual(platformForm.Id, customization.Id);
+	}
+
+	[Fact]
 	public void Rejects_missing_tenant()
 	{
 		Assert.Throws<ArgumentException>(() => Form.Create(Guid.Empty, "x", "X", null, FormStatus.Draft, Now));

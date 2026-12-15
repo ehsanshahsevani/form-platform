@@ -3,22 +3,14 @@
 # Usage:
 #   docker compose up --build
 #
-# The `migrate` service creates the application database if it does not exist
-# and applies all migrations before the API starts.
+# PostgreSQL initializes the application database, then the `migrate` service
+# applies all migrations before the API starts.
 #
 # Configuration comes from environment variables (see .env.example). The
 # connection string uses the default database name `form_platform`.
 #
-# To use SQL Server instead of PostgreSQL:
-#   1. Replace the `db` image with mcr.microsoft.com/mssql/server:2022-latest
-#      and set SA_PASSWORD + ACCEPT_EULA instead of POSTGRES_*.
-#   2. Set DATABASE_PROVIDER=SqlServer.
-#   3. Change ConnectionStrings__Forms below to a SQL Server connection string
-#      (Server=db,1433;Database=form_platform;User Id=sa;Password=...).
-
 x-database-environment: &database-environment
   ConnectionStrings__Forms: Host=db;Port=5432;Database=form_platform;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}
-  Database__Provider: ${DATABASE_PROVIDER:-PostgreSql}
 
 services:
   db:
@@ -26,6 +18,7 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-form_platform}
     ports:
       - "5432:5432"
     volumes:

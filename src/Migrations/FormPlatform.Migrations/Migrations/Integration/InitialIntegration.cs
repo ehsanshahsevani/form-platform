@@ -68,27 +68,17 @@ public sealed class InitialIntegration : Migration
 			.PrimaryColumn("Id")
 			.OnDelete(Rule.Cascade);
 
-		var trustedIssuersTable = Create.Table("IntegrationTrustedIssuers")
+		Create.Table("IntegrationTrustedIssuers")
 			.WithColumn("TrustedProviderId").AsGuid().PrimaryKey().NotNullable()
 			.WithColumn("Issuer").AsString(500).NotNullable()
 			.WithColumn("MetadataAddress").AsString(1000).Nullable()
 			.WithColumn("JwksUri").AsString(1000).Nullable()
 			.WithColumn("Status").AsString(32).NotNullable()
 			.WithColumn("UpdatedAtUtc").AsDateTime2().NotNullable()
-			.WithColumn("IntegrationId").AsGuid().NotNullable();
-
-		if (MigrationSql.IsSqlServer == true)
-		{
-			trustedIssuersTable.WithColumn("ExpectedAudiences").AsCustom("nvarchar(max)").NotNullable();
-			trustedIssuersTable.WithColumn("AllowedAlgorithms").AsCustom("nvarchar(max)").NotNullable();
-			trustedIssuersTable.WithColumn("TrustedSigningKeys").AsCustom("nvarchar(max)").NotNullable();
-		}
-		else
-		{
-			trustedIssuersTable.WithColumn("ExpectedAudiences").AsString().NotNullable();
-			trustedIssuersTable.WithColumn("AllowedAlgorithms").AsString().NotNullable();
-			trustedIssuersTable.WithColumn("TrustedSigningKeys").AsString().NotNullable();
-		}
+			.WithColumn("IntegrationId").AsGuid().NotNullable()
+			.WithColumn("ExpectedAudiences").AsString().NotNullable()
+			.WithColumn("AllowedAlgorithms").AsString().NotNullable()
+			.WithColumn("TrustedSigningKeys").AsString().NotNullable();
 
 		Create.ForeignKey("FK_IntegrationTrustedIssuers_Integrations_IntegrationId")
 			.FromTable("IntegrationTrustedIssuers")

@@ -15,8 +15,6 @@ public sealed class IntegrationDbContext(DbContextOptions<IntegrationDbContext> 
 
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
-		var isSqlServer = Database.ProviderName == "Microsoft.EntityFrameworkCore.SqlServer";
-
-		modelBuilder.ApplyConfiguration(new IntegrationConfiguration(isSqlServer));
+		modelBuilder.ApplyConfiguration(new IntegrationConfiguration());
 	}
 }

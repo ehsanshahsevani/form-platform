@@ -11,17 +11,18 @@ jobs:
       contents: read
     env:
       CI: "true"
-      FORMPLATFORM_SQLSERVER: "Server=localhost,1433;User ID=sa;Password=${{ secrets.FORMPLATFORM_SQLSERVER_PASSWORD }};Encrypt=True;TrustServerCertificate=True;Connect Timeout=30"
+      FORM_PLATFORM_POSTGRES_CONNECTION: "Host=localhost;Port=5432;Database=form_platform_test;Username=postgres;Password=postgres"
     services:
-      sqlserver:
-        image: mcr.microsoft.com/mssql/server:2022-latest
+      postgres:
+        image: postgres:17
         env:
-          ACCEPT_EULA: "Y"
-          MSSQL_SA_PASSWORD: "${{ secrets.FORMPLATFORM_SQLSERVER_PASSWORD }}"
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: form_platform_test
         ports:
-          - 1433:1433
+          - 5432:5432
         options: >-
-          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"
+          --health-cmd "pg_isready -U postgres -d form_platform_test"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 20

@@ -22,24 +22,8 @@ public static class IntegrationInfrastructureRegistration
 			throw new InvalidOperationException("The Integration database connection string is not configured.");
 		}
 
-		var databaseProvider = configuration["Database:Provider"] ?? "PostgreSql";
-		var isSqlServer = string.Equals(
-			databaseProvider,
-			"SqlServer",
-			StringComparison.OrdinalIgnoreCase) == true;
-
 		services.AddDbContext<IntegrationDbContext>(
-			options =>
-			{
-				if (isSqlServer == true)
-				{
-					options.UseSqlServer(connectionString);
-				}
-				else
-				{
-					options.UseNpgsql(connectionString);
-				}
-			});
+			options => options.UseNpgsql(connectionString));
 		services.AddSingleton(
 			new TrustedIssuerSigningKeyResolver(
 				new HttpClient(PublicHttpsHandlerFactory.Create())

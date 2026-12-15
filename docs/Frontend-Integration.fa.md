@@ -29,6 +29,42 @@ OTP فعلاً فرستندهٔ Development دارد. تحویل SMS در Produc
 
 Schema باید مطابق نسخهٔ فعلی قرارداد Form Schema باشد. نوع فیلدها را با `GET /api/v1/field-types` بخوانید و از `config` اعلام‌شده برای همان نوع استفاده کنید.
 
+## فرم پایهٔ پلتفرم و شخصی‌سازی Tenant
+
+مدیر پلتفرم با توکن مدیریت دارای نقش `PlatformAdmin` می‌تواند فرم پایه بسازد و نسخهٔ آن را منتشر کند:
+
+1. `POST /api/v1/platform/forms` با `code`, `name`, `namespace` و `locationKey` فرم پایه را می‌سازد.
+2. `POST /api/v1/platform/forms/{formId}/versions` یک Draft می‌سازد؛ در صورت ارسال `schema` همان Schema برای Draft ذخیره می‌شود.
+3. در صورت نیاز، `PUT /api/v1/platform/forms/{formId}/versions/{versionId}` برای ویرایش Draft استفاده می‌شود.
+4. `POST /api/v1/platform/forms/{formId}/versions/{versionId}/publish` نسخه را منتشر می‌کند.
+
+فرم پایه TenantId ندارد و فقط نسخه‌های منتشرشدهٔ فعال به Runtime داده می‌شوند. Tenant Admin می‌تواند فرم‌های پایهٔ قابل استفاده را با `GET /api/v1/forms/available` ببیند و با `POST /api/v1/forms/platform/{platformFormId}/customization` یک کپی مستقل برای Tenant خود بسازد. این کپی با نسخهٔ پایهٔ منتشرشده شروع می‌شود و از چرخهٔ Draft/Published معمول فرم‌های Tenant استفاده می‌کند. تا وقتی نسخهٔ سفارشی منتشر نشده، Runtime نسخهٔ پایه را برمی‌گرداند؛ پس از انتشار سفارشی‌سازی، Runtime همان نسخهٔ Tenant را می‌دهد.
+
+در پاسخ فرم پایه `tenantId` برابر `null` است. `namespace` و `locationKey` شناسهٔ جایگاه‌اند و عنوان فرم جداگانه در `name` قرار می‌گیرد. این دو مقدار در ذخیره‌سازی به حروف کوچک تبدیل می‌شوند.
+
+## دریافت فرم و پاسخ‌دهی با توکن Runtime
+
+هر دو روش دریافت زیر به Bearer token معتبر پاسخ‌دهنده نیاز دارند. نقش مدیریتی یا عضویت نقش‌دار پاسخ‌دهنده لازم نیست؛ اعتبار توکن، Tenant/Integration آن و Scope درخواست بررسی می‌شوند.
+
+- با `GET /api/v1/runtime/forms/{formId}` فرم مؤثر را با شناسهٔ فرم بگیرید.
+- با `GET /api/v1/runtime/forms/resolve?namespace=labrator&locationKey=service-123` فرم را با کلید جایگاه بگیرید.
+
+هر دو مسیر به Scope `form.runtime.access` نیاز دارند. پاسخ شامل `formId` و `versionId` نسخهٔ مؤثر است. برای ثبت پاسخ همان مقادیر را در مسیر نسخه‌دار بفرستید:
+
+`POST /api/v1/runtime/forms/{formId}/versions/{versionId}/submissions`
+
+Scope `submission.create` لازم است و Body فقط دادهٔ فرم را دارد:
+
+```json
+{
+  "data": {
+    "name": "Ada"
+  }
+}
+```
+
+Tenant پاسخ‌دهنده از توکن معتبر سمت سرور تعیین می‌شود. فرانت‌اند TenantId نمی‌فرستد. فرم پایهٔ مشترک به معنی پاسخ ناشناس نیست؛ مسیرهای قدیمی `/api/v1/public/runtime` برای فرم‌های Public موجود جدا باقی می‌مانند.
+
 ## مدیریت Integration در پنل
 
 1. `POST /api/v1/integrations` را با `name`, `clientIdentifier`, `permissions` و `audiences` ارسال کنید.

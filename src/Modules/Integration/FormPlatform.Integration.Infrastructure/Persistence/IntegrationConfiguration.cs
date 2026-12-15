@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace FormPlatform.Integration.Infrastructure.Persistence;
 
-internal sealed class IntegrationConfiguration(bool isSqlServer) : IEntityTypeConfiguration<IntegrationAggregate>
+internal sealed class IntegrationConfiguration : IEntityTypeConfiguration<IntegrationAggregate>
 {
 	public void Configure(EntityTypeBuilder<IntegrationAggregate> builder)
 	{
@@ -51,18 +51,15 @@ internal sealed class IntegrationConfiguration(bool isSqlServer) : IEntityTypeCo
 			issuers.Property(issuer => issuer.ExpectedAudiences)
 				.HasConversion(new ValueConverter<IReadOnlyList<string>, string>(
 					values => JsonSerializer.Serialize(values, (JsonSerializerOptions?)null),
-					value => JsonSerializer.Deserialize<string[]>(value, (JsonSerializerOptions?)null) ?? Array.Empty<string>()))
-				.HasColumnType(isSqlServer == true ? "nvarchar(max)" : "text");
+					value => JsonSerializer.Deserialize<string[]>(value, (JsonSerializerOptions?)null) ?? Array.Empty<string>()));
 			issuers.Property(issuer => issuer.AllowedAlgorithms)
 				.HasConversion(new ValueConverter<IReadOnlyList<string>, string>(
 					values => JsonSerializer.Serialize(values, (JsonSerializerOptions?)null),
-					value => JsonSerializer.Deserialize<string[]>(value, (JsonSerializerOptions?)null) ?? Array.Empty<string>()))
-				.HasColumnType(isSqlServer == true ? "nvarchar(max)" : "text");
+					value => JsonSerializer.Deserialize<string[]>(value, (JsonSerializerOptions?)null) ?? Array.Empty<string>()));
 			issuers.Property(issuer => issuer.TrustedSigningKeys)
 				.HasConversion(new ValueConverter<IReadOnlyList<TrustedSigningKeyConfiguration>, string>(
 					values => JsonSerializer.Serialize(values, (JsonSerializerOptions?)null),
-					value => JsonSerializer.Deserialize<TrustedSigningKeyConfiguration[]>(value, (JsonSerializerOptions?)null) ?? Array.Empty<TrustedSigningKeyConfiguration>()))
-				.HasColumnType(isSqlServer == true ? "nvarchar(max)" : "text");
+					value => JsonSerializer.Deserialize<TrustedSigningKeyConfiguration[]>(value, (JsonSerializerOptions?)null) ?? Array.Empty<TrustedSigningKeyConfiguration>()));
 		});
 		builder.OwnsMany<IntegrationPermissionGrant>("_permissions", permissions =>
 		{

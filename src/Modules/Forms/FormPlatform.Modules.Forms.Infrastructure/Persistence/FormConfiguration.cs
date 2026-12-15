@@ -4,32 +4,29 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace FormPlatform.Modules.Forms.Infrastructure.Persistence;
 
-internal sealed class FormConfiguration(bool isSqlServer) : IEntityTypeConfiguration<Form>
+internal sealed class FormConfiguration : IEntityTypeConfiguration<Form>
 {
 	public void Configure(EntityTypeBuilder<Form> builder)
 	{
-		builder.ToTable("Forms");
 		builder.HasKey(form => form.Id);
-		builder.HasAlternateKey(form => new { form.TenantId, form.Id })
-			.HasName("AK_Forms_TenantId_Id");
 		builder.Property(form => form.Code).HasMaxLength(100).IsRequired();
 		builder.Property(form => form.Name).HasMaxLength(200).IsRequired();
 		builder.Property(form => form.Description).HasMaxLength(2000);
+		builder.Property(form => form.Namespace).HasMaxLength(100);
+		builder.Property(form => form.LocationKey).HasMaxLength(200);
 
-		if (isSqlServer == true)
-		{
-			builder.Property<byte[]>("RowVersion").IsRowVersion().IsRequired();
-		}
-		else
-		{
-			builder.Property<uint>("xmin").IsRowVersion();
-		}
+		builder.Property<uint>("xmin").IsRowVersion();
 		builder.HasIndex(form => new { form.TenantId, form.Code }).IsUnique();
+		builder.HasIndex(form => new { form.TenantId, form.Namespace, form.LocationKey }).IsUnique();
 		builder.HasMany(form => form.Versions)
 			.WithOne()
-			.HasForeignKey(version => new { version.TenantId, version.FormId })
-			.HasPrincipalKey(form => new { form.TenantId, form.Id })
+			.HasForeignKey(version => version.FormId)
 			.OnDelete(DeleteBehavior.Cascade);
+		builder.HasOne<FormVersion>()
+			.WithMany()
+			.HasForeignKey(form => new { form.BaseFormId, form.BaseFormVersionId })
+			.HasPrincipalKey(version => new { version.FormId, version.Id })
+			.OnDelete(DeleteBehavior.NoAction);
 		builder.Navigation(form => form.Versions)
 			.HasField("_versions")
 			.UsePropertyAccessMode(PropertyAccessMode.Field);

@@ -23,6 +23,20 @@ public sealed class SubmissionTests
 	}
 
 	[Fact]
+	public void Platform_form_submission_retains_respondent_tenant_ownership()
+	{
+		var tenantId = Guid.NewGuid();
+		var submission = Submission.Create(
+			tenantId,
+			Guid.NewGuid(),
+			Guid.NewGuid(),
+			"{}",
+			CreatedAtUtc);
+
+		Assert.Equal(tenantId, submission.TenantId);
+	}
+
+	[Fact]
 	public void Creates_submission_with_complete_external_identity()
 	{
 		var integrationId = Guid.NewGuid();

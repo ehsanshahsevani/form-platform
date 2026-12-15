@@ -112,6 +112,8 @@ Tenant Ticket را یک‌بارمصرف فرض کنید. پاسخ `/available` 
 |---|---|---|---|
 | `POST` | `/api/v1/forms` | Tenant Admin؛ در Development هدر Tenant مجاز است | ساخت Form |
 | `GET` | `/api/v1/forms` | Tenant Admin | فهرست Formها |
+| `GET` | `/api/v1/forms/available` | Tenant Admin | فرم‌های پایهٔ منتشرشدهٔ قابل استفاده |
+| `POST` | `/api/v1/forms/platform/{platformFormId}/customization` | Tenant Admin | ساخت کپی مستقل برای Tenant جاری |
 | `GET` | `/api/v1/forms/{formId}` | Tenant Admin | جزئیات Form |
 | `POST` | `/api/v1/forms/{formId}/versions` | Tenant Admin | ساخت Draft Version |
 | `GET` | `/api/v1/forms/{formId}/versions/{versionId}` | Tenant Admin | خواندن نسخه |
@@ -119,6 +121,10 @@ Tenant Ticket را یک‌بارمصرف فرض کنید. پاسخ `/available` 
 | `POST` | `/api/v1/forms/{formId}/versions/{versionId}/publish` | Tenant Admin | اعتبارسنجی و انتشار |
 | `GET` | `/api/v1/forms/{formId}/submissions` | Tenant Admin | فهرست Submissionهای Tenant |
 | `GET` | `/api/v1/field-types` | عمومی | فهرست نوع فیلدهای فعال |
+
+مدیر پلتفرم فرم پایه را زیر `/api/v1/platform/forms` با نقش `PlatformAdmin` مدیریت می‌کند. `POST /api/v1/platform/forms` با `CreatePlatformFormRequest` فرم را می‌سازد؛ سپس با `POST /{formId}/versions`, `PUT /{formId}/versions/{versionId}` و `POST /{formId}/versions/{versionId}/publish` نسخه را مدیریت و منتشر می‌کند. فرم پایه `TenantId` ندارد. برای هر `Namespace + LocationKey` یک فرم پایه وجود دارد و هر Tenant حداکثر یک سفارشی‌سازی دارد.
+
+Tenant بدون سفارشی‌سازی از نسخهٔ پایهٔ منتشرشده استفاده می‌کند. ایجاد سفارشی‌سازی، نسخهٔ پایهٔ منتشرشده را در یک Form متعلق به Tenant کپی می‌کند؛ تا انتشار نسخهٔ سفارشی Runtime همچنان نسخهٔ پایه را می‌دهد. بعد از انتشار سفارشی‌سازی، نسخهٔ Tenant مستقل است.
 
 ساخت Form:
 
@@ -155,6 +161,8 @@ Tenant Ticket را یک‌بارمصرف فرض کنید. پاسخ `/available` 
 | متد | مسیر | دسترسی |
 |---|---|---|
 | `GET` | `/api/v1/runtime/forms/{formId}/versions/{versionId}` | Bearer توکن Runtime با Scope `form.runtime.access` |
+| `GET` | `/api/v1/runtime/forms/{formId}` | Bearer توکن Runtime با Scope `form.runtime.access` |
+| `GET` | `/api/v1/runtime/forms/resolve?namespace={namespace}&locationKey={locationKey}` | Bearer توکن Runtime با Scope `form.runtime.access` |
 | `POST` | `/api/v1/runtime/forms/{formId}/versions/{versionId}/submissions` | Bearer توکن Runtime با Scope `submission.create` |
 | `GET` | `/api/v1/runtime/submissions/{submissionId}` | Bearer با Scope `submission.read` یا Tenant Admin فعال |
 
@@ -169,6 +177,8 @@ Tenant Ticket را یک‌بارمصرف فرض کنید. پاسخ `/available` 
 ```
 
 موفقیت، `201 Created` و `SubmissionResponse` برمی‌گرداند. در Public، فیلدهای `externalSubjectId`, `integrationId`, `issuer` تهی هستند. در Integration، این مقادیر از توکن اعتبارسنجی‌شده استخراج می‌شوند و ورودی Body برای آن‌ها وجود ندارد.
+
+پاسخ‌دهنده برای مسیرهای Runtime به نقش مدیریتی نیاز ندارد؛ توکن معتبر و Scope عملیات کافی است. `Namespace + LocationKey` فقط lookup است و Tenant یا مجوز را تعیین نمی‌کند. Tenant پاسخ‌دهنده از context توکن گرفته می‌شود و Submission به Tenant و نسخهٔ دقیق مؤثر فرم متصل می‌ماند. فرم پایه از مسیر Public قابل دسترسی یا ارسال ناشناس نیست.
 
 خطاهای مهم: `400` برای داده یا Schema نامعتبر، `401` برای توکن نامعتبر/غایب در مسیر محافظت‌شده، `403` برای Scope ناکافی، `404` برای Form/Version غیرقابل دسترسی، و `409` برای Transition نامعتبر یا تعارض هم‌زمانی. بدنهٔ خطا Problem Details است و ممکن است `errors` برای خطاهای فیلدی داشته باشد.
 
@@ -255,8 +265,17 @@ X-Integration-Audience: <registered-audience>
 | `POST /api/v1/tenant-management/members/invitations` | JSON؛ `InviteTenantMemberRequest`؛ Tenant Admin | `200 TenantMemberResponse` |
 | `PUT /api/v1/tenant-management/members/{membershipId}/role` | JSON؛ `ChangeTenantMemberRoleRequest`؛ Tenant Admin | `200 TenantMemberResponse` |
 | `PUT /api/v1/tenant-management/members/{membershipId}/status` | JSON؛ `ChangeTenantMemberStatusRequest`؛ Tenant Admin | `200 TenantMemberResponse` |
+| `POST /api/v1/platform/forms` | JSON؛ `CreatePlatformFormRequest`؛ Platform Admin | `201 FormResponse` با `tenantId: null` |
+| `GET /api/v1/platform/forms` | بدون Body؛ Platform Admin | `200 IReadOnlyList<FormResponse>` |
+| `GET /api/v1/platform/forms/{formId}` | بدون Body؛ Platform Admin | `200 FormResponse` |
+| `GET /api/v1/platform/forms/{formId}/versions` | بدون Body؛ Platform Admin | `200 IReadOnlyList<VersionResponse>` |
+| `POST /api/v1/platform/forms/{formId}/versions` | JSON؛ `CreatePlatformVersionRequest`؛ Platform Admin | `201 VersionResponse` |
+| `PUT /api/v1/platform/forms/{formId}/versions/{versionId}` | JSON؛ `UpdateVersionRequest`؛ Platform Admin | `200 VersionResponse` |
+| `POST /api/v1/platform/forms/{formId}/versions/{versionId}/publish` | بدون Body؛ Platform Admin | `200 VersionResponse` |
 | `POST /api/v1/forms` | JSON؛ `CreateFormRequest`؛ Tenant Admin | `201 FormResponse` |
 | `GET /api/v1/forms` | بدون Body؛ Tenant Admin | `200 IReadOnlyList<FormResponse>` |
+| `GET /api/v1/forms/available` | بدون Body؛ Tenant Admin | `200 IReadOnlyList<FormResponse>` |
+| `POST /api/v1/forms/platform/{platformFormId}/customization` | بدون Body؛ Tenant Admin | `201 FormResponse` |
 | `GET /api/v1/forms/{formId}` | بدون Body؛ Tenant Admin | `200 FormResponse` |
 | `GET /api/v1/forms/{formId}/versions/{versionId}` | بدون Body؛ Tenant Admin | `200 VersionResponse` |
 | `POST /api/v1/forms/{formId}/versions` | JSON؛ `CreateVersionRequest`؛ Tenant Admin | `201 VersionResponse` |
@@ -267,6 +286,8 @@ X-Integration-Audience: <registered-audience>
 | `GET /api/v1/public/runtime/forms/{formId}/versions/{versionId}` | بدون Body | `200 RuntimeFormResponse` |
 | `POST /api/v1/public/runtime/forms/{formId}/versions/{versionId}/submissions` | JSON؛ `CreateSubmissionRequest` | `201 SubmissionResponse` |
 | `GET /api/v1/runtime/forms/{formId}/versions/{versionId}` | بدون Body؛ Runtime Bearer یا Direct Trust headers | `200 RuntimeFormResponse` |
+| `GET /api/v1/runtime/forms/{formId}` | بدون Body؛ Runtime Bearer یا Direct Trust headers؛ Scope `form.runtime.access` | `200 RuntimeFormResponse` |
+| `GET /api/v1/runtime/forms/resolve?namespace={namespace}&locationKey={locationKey}` | بدون Body؛ Runtime Bearer یا Direct Trust headers؛ Scope `form.runtime.access` | `200 RuntimeFormResponse` |
 | `POST /api/v1/runtime/forms/{formId}/versions/{versionId}/submissions` | JSON؛ `CreateSubmissionRequest`؛ Runtime Bearer یا Direct Trust headers | `201 SubmissionResponse` |
 | `GET /api/v1/runtime/submissions/{submissionId}` | بدون Body؛ Runtime Bearer یا Tenant Admin | `200 SubmissionResponse` |
 | `GET /api/v1/integrations` | بدون Body؛ Tenant Admin | `200 IReadOnlyList<IntegrationResponse>` |

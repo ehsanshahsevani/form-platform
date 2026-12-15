@@ -7,7 +7,6 @@
     <ProjectReference Include="../../TenantManagement/FormPlatform.TenantManagement.Application/FormPlatform.TenantManagement.Application.csproj" />
     <ProjectReference Include="../../Identity/FormPlatform.Identity.Contracts/FormPlatform.Identity.Contracts.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/FormPlatform.Application.Abstractions/FormPlatform.Application.Abstractions.csproj" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
   </ItemGroup>

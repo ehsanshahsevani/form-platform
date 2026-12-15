@@ -35,17 +35,13 @@ public sealed class FormDbContext(DbContextOptions<FormDbContext> options, ITena
 
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
 	{
-		var isSqlServer = Database.ProviderName == "Microsoft.EntityFrameworkCore.SqlServer";
-
-		modelBuilder.ApplyConfiguration(new FormConfiguration(isSqlServer));
-		modelBuilder.ApplyConfiguration(new FormVersionConfiguration(isSqlServer));
-		modelBuilder.ApplyConfiguration(new SubmissionConfiguration(isSqlServer));
+		modelBuilder.ApplyConfiguration(new FormConfiguration());
+		modelBuilder.ApplyConfiguration(new FormVersionConfiguration());
+		modelBuilder.ApplyConfiguration(new SubmissionConfiguration());
 		modelBuilder.Entity<Form>()
-			.HasQueryFilter("ResolvedTenantContext", form => tenant.IsResolved)
-			.HasQueryFilter("TenantScope", form => form.TenantId == tenant.TenantId);
+			.HasQueryFilter("TenantScope", form => form.TenantId == null || tenant.IsResolved && form.TenantId == tenant.TenantId);
 		modelBuilder.Entity<FormVersion>()
-			.HasQueryFilter("ResolvedTenantContext", version => tenant.IsResolved)
-			.HasQueryFilter("TenantScope", version => version.TenantId == tenant.TenantId);
+			.HasQueryFilter("TenantScope", version => version.TenantId == null || tenant.IsResolved && version.TenantId == tenant.TenantId);
 		modelBuilder.Entity<Submission>()
 			.HasQueryFilter("ResolvedTenantContext", submission => tenant.IsResolved)
 			.HasQueryFilter("TenantScope", submission => submission.TenantId == tenant.TenantId);

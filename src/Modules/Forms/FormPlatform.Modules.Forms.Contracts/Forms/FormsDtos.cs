@@ -2,10 +2,29 @@ using System.Text.Json;
 
 namespace FormPlatform.Modules.Forms.Contracts.Forms;
 public sealed record CreateFormRequest(string Code, string Name, string? Description);
-public sealed record FormResponse(Guid Id, Guid TenantId, string Code, string Name, string? Description, string Status, DateTime CreatedAtUtc, DateTime UpdatedAtUtc);
+public sealed record CreatePlatformFormRequest(
+	string Code,
+	string Name,
+	string? Description,
+	string Namespace,
+	string LocationKey);
+public sealed record FormResponse(
+	Guid Id,
+	Guid? TenantId,
+	string Code,
+	string Name,
+	string? Description,
+	string Status,
+	DateTime CreatedAtUtc,
+	DateTime UpdatedAtUtc,
+	string? Namespace = null,
+	string? LocationKey = null,
+	Guid? BaseFormId = null,
+	Guid? BaseFormVersionId = null);
 public sealed record CreateVersionRequest(
 	string? Schema,
 	string AccessMode = "AuthenticatedIntegration");
+public sealed record CreatePlatformVersionRequest(string? Schema);
 public sealed record UpdateVersionRequest(string? Schema);
 public sealed record VersionResponse(
 	Guid Id,

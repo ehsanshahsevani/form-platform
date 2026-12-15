@@ -10,11 +10,8 @@ public static class DatabaseMigrator
 {
 	public static ServiceProvider CreateServiceProvider(
 		string connectionString,
-		string? namespaceFilter = null,
-		DatabaseProvider provider = DatabaseProvider.PostgreSql)
+		string? namespaceFilter = null)
 	{
-		MigrationSql.Current = provider;
-
 		var services = new ServiceCollection();
 
 		services
@@ -22,14 +19,7 @@ public static class DatabaseMigrator
 			.ConfigureRunner(
 				builder =>
 				{
-					if (provider == DatabaseProvider.SqlServer)
-					{
-						builder.AddSqlServer();
-					}
-					else
-					{
-						builder.AddPostgres();
-					}
+					builder.AddPostgres();
 
 					builder
 						.WithGlobalConnectionString(connectionString)
@@ -54,17 +44,11 @@ public static class DatabaseMigrator
 
 	public static void MigrateUp(
 		string connectionString,
-		string? namespaceFilter = null,
-		DatabaseProvider provider = DatabaseProvider.PostgreSql)
+		string? namespaceFilter = null)
 	{
-		DatabaseCreator.EnsureDatabaseExists(
-			connectionString,
-			provider);
-
 		using var serviceProvider = CreateServiceProvider(
 			connectionString,
-			namespaceFilter,
-			provider);
+			namespaceFilter);
 		using var scope = serviceProvider.CreateScope();
 		var runner = scope.ServiceProvider.GetRequiredService<IMigrationRunner>();
 

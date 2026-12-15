@@ -1,15 +1,17 @@
 # وضعیت عملیاتی APIها
 
 این سند وضعیت واقعی APIهای احراز هویت، Tenant و Integration را ثبت می‌کند. داشتن Migration یا Build موفق به معنی آماده‌بودن کامل جریان End-to-End نیست.
-گزارش‌های قدیمی‌تر در ادامه برای سابقه نگه داشته شده‌اند؛ بخش «وضعیت جاری» و «آخرین اجرای واقعی SQL Server» مرجع وضعیت فعلی هستند.
+گزارش‌های قدیمی‌تر در ادامه برای سابقه نگه داشته شده‌اند؛ فقط بخش «وضعیت جاری» وضعیت فعلی را نشان می‌دهد.
 
-## وضعیت جاری تا 2026-12-11
+## وضعیت جاری تا 2026-12-15
 
-Build کامل Solution با صفر Warning و Error موفق شد. اجرای کامل `dotnet test FormPlatform.slnx --no-build -m:1 -v:minimal` با Connection String خوانده‌شده از `appsettings.json` و بدون نمایش مقدار آن، **176 Passed، صفر Failed و صفر Skipped** داشت. تست‌های SQL Server هر چهار DbContext را روی دیتابیس‌های موقت ساختند، Migration پایه و ارتقا تا آخرین Migration را اجرا کردند و تست‌های Persistence Forms و تاریخچهٔ Refresh Token Identity نیز پاس شدند.
+PostgreSQL/Npgsql تنها provider پشتیبانی‌شدهٔ پروژه است. دستورات SQL دست‌نویس از Migrationها، repositoryها و تنظیمات EF حذف شده‌اند؛ Migrationها از FluentMigrator DSL استفاده می‌کنند. Build کامل Solution با صفر Warning و Error موفق شد. اجرای `dotnet test FormPlatform.slnx --no-build -m:1 -v:minimal`، **178 Passed، صفر Failed و 5 Skipped** داشت. پنج تست PostgreSQL به‌دلیل تنظیم نبودن `FORM_PLATFORM_POSTGRES_CONNECTION` اجرا نشدند؛ بنابراین Migration و persistence واقعی PostgreSQL در این اجرا تأیید نشده‌اند. هیچ دیتابیسی در این اجرا تغییر نکرد.
 
-این نتیجه، Migrationها و Persistenceهای پوشش‌داده‌شده در تست را روی SQL Server واقعی تأیید می‌کند؛ اما به معنی اجرای جریان کامل از API زنده تا دیتابیس برای همهٔ سناریوهای Identity، Tenant، Integration، Token Exchange و Direct Trust نیست. آن سناریوها همچنان باید در محیط تحویل و با Issuer/SMS موردنیاز End-to-End شوند. هیچ Migration روی دیتابیس دائمی تنظیم‌شده اعمال نشد.
+## سابقهٔ تأیید SQL Server تا 2026-12-11
 
-## جمع‌بندی Audit قابلیت‌ها
+در اجرای پیشین، تست‌ها روی SQL Server واقعی موفق بودند. آن نتیجه فقط سابقه است و provider فعلی پروژه را توصیف نمی‌کند؛ PostgreSQL اکنون provider پشتیبانی‌شده است.
+
+## تصویر تاریخی قابلیت‌ها تا 2026-12-11
 
 | قابلیت | وضعیت | شواهد/محدودیت |
 |---|---|---|
@@ -27,11 +29,12 @@ Build کامل Solution با صفر Warning و Error موفق شد. اجرای �
 | Direct Trust runtime | Implemented but Not Verified | پیاده‌سازی هست؛ Token خارجی واقعی، HTTP و E2E برای این مسیر اجرا نشده‌اند |
 | جداسازی توکن مدیریت از توکن پاسخ‌دهنده | Implemented but Not Verified | توکن مدیریت claim هدف `management` دارد و Policy مشترک Endpointهای مدیریتی آن را اجباری می‌کند؛ تست HTTP رد توکن Runtime اکنون اجرا و پاس شده است |
 | Form Draft/Publish/Schema Validation | Implemented and Verified | تست‌های Domain و API اجرا شدند؛ Persistence، قیود، Tenant filter و concurrency نیز روی SQL Server تست شدند؛ E2E میزبان زنده انجام نشده است |
+| Platform base forms و Tenant customization | Implemented but Not Verified | تست‌های بدون SQL و Build پاس شدند؛ 5 تست SQL Server در این اجرا به‌دلیل نبود Connection String Skip شدند؛ اجرای Migration جدید روی SQL Server لازم است |
 | Public Runtime و anonymous Submission | Implemented but Not Verified | تست HTTP برای دریافت/ثبت ناشناس و رد شناسه‌های جعلی پاس شد؛ E2E مسیر Runtime با دیتابیس واقعی اجرا نشده است |
 | AuthenticatedIntegration Runtime و respondent persistence | Implemented but Not Verified | Token Exchange revalidation، Scope و ذخیرهٔ شناسه‌های Subject/Integration/Issuer اضافه شده؛ DB/E2E اجرا نشده |
 | Migrationهای چهار DbContext روی SQL Server | Implemented and Verified | Migration پایه و ارتقا تا آخرین Migration برای هر چهار Context روی دیتابیس خالی موقت اجرا و تأیید شد؛ دیتابیس دائمی تغییر نکرد |
 | Production SMS | Blocked by External Dependency | ارائه‌دهنده و Secret/تنظیم Production در دسترس نیست |
-| مجموعهٔ کامل Unit/Integration/SQL Tests | Passed | 176 Passed، صفر Failed و صفر Skipped؛ شامل تست‌های SQL Server و migration |
+| آخرین اجرای کامل Unit/Integration Tests | Passed with Skips | در 2026-12-15: 178 Passed، صفر Failed و 5 Skipped؛ تست‌های SQL Server و migration اجرا نشدند |
 
 ## احراز هویت مدیران
 
