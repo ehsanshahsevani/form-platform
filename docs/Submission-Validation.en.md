@@ -109,7 +109,7 @@ Matching Submission data:
 }
 ```
 
-Schema fragment containing these field definitions (see [the schema contract](FormSchema.md) for the
+Schema fragment containing these field definitions (see [the schema contract](frontend-docs/FormSchema.md) for the
 complete document):
 
 ```json

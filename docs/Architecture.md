@@ -69,7 +69,7 @@ EF `SaveChanges` validation prevents tracked published or retired versions from 
 
 New schemas use version 2 and store `metadata`, `pages`, `sections`, and `fields` in the existing versioned JSON column. The Domain owns framework-independent schema records and basic storage-safe shape checks. Forms Application owns the deterministic serializer, schema validator, legacy normalizer, field type definitions, and in-memory registry. Infrastructure continues to persist the raw schema string; it does not interpret pages or fields. The API exposes the registered type catalog and maps structured validation failures to HTTP 400.
 
-The old unversioned flat JSON shape is treated as schema version 1, matching the existing `FormVersion.SchemaVersion` value. Supported legacy schemas are normalized only in memory for validation. Published rows and schema contents are never rewritten. See [Form Schema and Field Types](FormSchema.md) and [ADR-014](adr/ADR-014-versioned-form-schema.md).
+The old unversioned flat JSON shape is treated as schema version 1, matching the existing `FormVersion.SchemaVersion` value. Supported legacy schemas are normalized only in memory for validation. Published rows and schema contents are never rewritten. See [Form Schema and Field Types](frontend-docs/FormSchema.md) and [ADR-014](adr/ADR-014-versioned-form-schema.md).
 
 ## Extending persistence
 

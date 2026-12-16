@@ -187,6 +187,6 @@
 
 ## مستندات مرتبط
 
-- [قرارداد Schema](FormSchema.md)
+- [قرارداد Schema](frontend-docs/FormSchema.md)
 - [اعتبارسنجی Submission به فارسی](Submission-Validation.fa.md) و [به انگلیسی](Submission-Validation.en.md)
 - [راهنمای سبک کدنویسی فارسی](Code-Style-Guide.fa.md)

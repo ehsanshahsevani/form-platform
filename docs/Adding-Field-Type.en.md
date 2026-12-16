@@ -177,6 +177,6 @@ For another field type, follow this sequence:
 
 ## Related documentation
 
-- [Schema contract](FormSchema.md)
+- [Schema contract](frontend-docs/FormSchema.md)
 - [Submission validation](Submission-Validation.en.md) and its [Persian version](Submission-Validation.fa.md)
 - [Persian coding style guide](Code-Style-Guide.fa.md)

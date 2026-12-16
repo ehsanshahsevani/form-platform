@@ -110,7 +110,7 @@ X-Tenant-Id: {tenantId}
 ```
 
 نمونهٔ قطعه‌ای از Schema شامل تعریف فیلدها (برای سند کامل، بخش Schema در [مستند
-قرارداد](FormSchema.md) را ببینید):
+قرارداد](frontend-docs/FormSchema.md) را ببینید):
 
 ```json
 {

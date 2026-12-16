@@ -35,5 +35,5 @@ The test suite uses PostgreSQL for migration, persistence, and HTTP integration 
 
 See [Architecture](docs/Architecture.md) and [Project Structure](docs/ProjectStructure.md).
 
-Frontend teams: see the [Form Builder guide in English](docs/Form-Builder-Frontend-Guide.en.md) and [Persian](docs/Form-Builder-Frontend-Guide.fa.md) for form workflows, schema JSON, field types, versioning, and Runtime submissions.
+Frontend teams: start in [`docs/frontend-docs`](docs/frontend-docs/). The [Form Builder guide in English](docs/frontend-docs/Form-Builder-Frontend-Guide.en.md) and [Persian](docs/frontend-docs/Form-Builder-Frontend-Guide.fa.md) cover form workflows, schema JSON, field types, versioning, and Runtime submissions. The folder also contains the API contract, integration guides, Labrator connection guide, and schema reference.
 # form-platform
