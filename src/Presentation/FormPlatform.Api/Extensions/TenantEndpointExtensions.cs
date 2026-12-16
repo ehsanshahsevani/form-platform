@@ -1,4 +1,5 @@
 using FormPlatform.Application.Abstractions.Tenancy;
+using FormPlatform.Api.Common;
 
 namespace FormPlatform.Api.Extensions;
 
@@ -19,7 +20,11 @@ internal static class TenantEndpointExtensions
         var tenant = context.HttpContext.RequestServices.GetRequiredService<ITenantContext>();
         if (tenant.IsResolved == false || tenant.TenantId == Guid.Empty)
         {
-            return Results.Problem(statusCode: StatusCodes.Status400BadRequest, title: "Tenant context required");
+            return ApiProblemResponses.Create(
+                StatusCodes.Status400BadRequest,
+                "tenant.context.required",
+                "The request is invalid.",
+                "Tenant context is required.");
         }
 
         return await next(context);

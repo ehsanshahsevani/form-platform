@@ -33,7 +33,7 @@ internal static class IdentityEndpoints
 		CancellationToken cancellationToken)
 	{
 		var result = await authentication.LoginAsync(request, cancellationToken);
-		return IdentityResultMapper.Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> RequestLoginOtpAsync(
@@ -42,7 +42,7 @@ internal static class IdentityEndpoints
 		CancellationToken cancellationToken)
 	{
 		var result = await authentication.RequestLoginOtpAsync(request, cancellationToken);
-		return IdentityResultMapper.Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> LoginWithOtpAsync(
@@ -51,7 +51,7 @@ internal static class IdentityEndpoints
 		CancellationToken cancellationToken)
 	{
 		var result = await authentication.LoginWithOtpAsync(request, cancellationToken);
-		return IdentityResultMapper.Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> RequestPasswordRecoveryOtpAsync(
@@ -60,7 +60,7 @@ internal static class IdentityEndpoints
 		CancellationToken cancellationToken)
 	{
 		var result = await authentication.RequestPasswordRecoveryOtpAsync(request, cancellationToken);
-		return IdentityResultMapper.Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> RecoverPasswordAsync(
@@ -69,7 +69,7 @@ internal static class IdentityEndpoints
 		CancellationToken cancellationToken)
 	{
 		var result = await authentication.RecoverPasswordAsync(request, cancellationToken);
-		return IdentityResultMapper.Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> RefreshAsync(
@@ -78,7 +78,7 @@ internal static class IdentityEndpoints
 		CancellationToken cancellationToken)
 	{
 		var result = await authentication.RefreshAsync(request, cancellationToken);
-		return IdentityResultMapper.Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> LogoutAsync(
@@ -92,7 +92,7 @@ internal static class IdentityEndpoints
 		}
 
 		var result = await authentication.LogoutAsync(sessionId, cancellationToken);
-		return IdentityResultMapper.Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> LogoutAllAsync(
@@ -107,7 +107,7 @@ internal static class IdentityEndpoints
 		}
 
 		var result = await authentication.LogoutAllAsync(platformUserId, cancellationToken);
-		return IdentityResultMapper.Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> ChangePasswordAsync(
@@ -123,7 +123,7 @@ internal static class IdentityEndpoints
 		}
 
 		var result = await authentication.ChangePasswordAsync(platformUserId, request, cancellationToken);
-		return IdentityResultMapper.Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> GetCurrentUserAsync(

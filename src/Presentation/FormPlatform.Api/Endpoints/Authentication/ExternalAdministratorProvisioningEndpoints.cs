@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using FormPlatform.Api.Common;
 using FormPlatform.TenantManagement.Application.Tenants;
 
 namespace FormPlatform.Api.Endpoints.Authentication;
@@ -22,7 +23,11 @@ internal static class ExternalAdministratorProvisioningEndpoints
 	{
 		if (TryReadExternalIdentity(principal, out var issuer, out var subject, out var phoneNumber, out var email) == false)
 		{
-			return Results.BadRequest(new { error = "The external token is missing required identity claims." });
+			return ApiProblemResponses.Create(
+				StatusCodes.Status400BadRequest,
+				"identity.claims.required",
+				"The request is invalid.",
+				"The external token is missing required identity claims.");
 		}
 
 		var result = await provisioning.EnsurePlatformAdministratorAsync(
@@ -41,7 +46,11 @@ internal static class ExternalAdministratorProvisioningEndpoints
 	{
 		if (TryReadExternalIdentity(principal, out var issuer, out var subject, out var phoneNumber, out var email) == false)
 		{
-			return Results.BadRequest(new { error = "The external token is missing required identity claims." });
+			return ApiProblemResponses.Create(
+				StatusCodes.Status400BadRequest,
+				"identity.claims.required",
+				"The request is invalid.",
+				"The external token is missing required identity claims.");
 		}
 
 		if (Guid.TryParse(principal.FindFirstValue("lab_id"), out var labId) == false
@@ -49,7 +58,10 @@ internal static class ExternalAdministratorProvisioningEndpoints
 			|| Guid.TryParse(principal.FindFirstValue("tenant_id"), out var integrationTenantId) == false
 			|| integrationTenantId != labId)
 		{
-			return Results.Forbid();
+			return ApiProblemResponses.Create(
+				StatusCodes.Status403Forbidden,
+				"tenant.scope.mismatch",
+				"The request is not authorized.");
 		}
 
 		var result = await provisioning.EnsureTenantAdministratorAsync(

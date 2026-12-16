@@ -34,4 +34,6 @@ dotnet test FormPlatform.slnx
 The test suite uses PostgreSQL for migration, persistence, and HTTP integration coverage. Set `FORM_PLATFORM_POSTGRES_CONNECTION` to a dedicated PostgreSQL test database before `dotnet test`; CI provisions PostgreSQL automatically. The test database is changed by migrations and should not contain user data.
 
 See [Architecture](docs/Architecture.md) and [Project Structure](docs/ProjectStructure.md).
+
+Frontend teams: see the [Form Builder guide in English](docs/Form-Builder-Frontend-Guide.en.md) and [Persian](docs/Form-Builder-Frontend-Guide.fa.md) for form workflows, schema JSON, field types, versioning, and Runtime submissions.
 # form-platform

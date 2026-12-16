@@ -58,7 +58,11 @@ internal static class IntegrationManagementEndpoints
 	{
 		if (tenantContext.IsResolved == false || tenantContext.TenantId == Guid.Empty)
 		{
-			return Results.BadRequest();
+			return ApiProblemResponses.Create(
+				StatusCodes.Status400BadRequest,
+				"tenant.context.required",
+				"The request is invalid.",
+				"A tenant context is required.");
 		}
 
 		var result = await registration.RegisterAsync(
@@ -67,16 +71,7 @@ internal static class IntegrationManagementEndpoints
 			cancellationToken);
 		if (result.IsSuccess == false)
 		{
-			var statusCode = result.Error?.Code switch
-			{
-				IntegrationErrorCodes.TenantUnavailable => StatusCodes.Status404NotFound,
-				IntegrationErrorCodes.ClientIdentifierConflict => StatusCodes.Status409Conflict,
-				_ => StatusCodes.Status400BadRequest
-			};
-			return Results.Problem(
-				statusCode: statusCode,
-				title: result.Error?.Code,
-				detail: result.Error?.Description);
+			return ApiResultMapper.Map(result);
 		}
 
 		var credential = await credentials.IssueInitialSecretAsync(
@@ -96,7 +91,7 @@ internal static class IntegrationManagementEndpoints
 			tenantContext.TenantId,
 			integrationId,
 			cancellationToken);
-		return Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> ReadCredentialsAsync(
@@ -109,7 +104,7 @@ internal static class IntegrationManagementEndpoints
 			tenantContext.TenantId,
 			integrationId,
 			cancellationToken);
-		return Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> ListAsync(
@@ -118,7 +113,7 @@ internal static class IntegrationManagementEndpoints
 		CancellationToken cancellationToken)
 	{
 		var result = await management.ListAsync(tenantContext.TenantId, cancellationToken);
-		return Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> GetAsync(
@@ -128,7 +123,7 @@ internal static class IntegrationManagementEndpoints
 		CancellationToken cancellationToken)
 	{
 		var result = await management.GetAsync(tenantContext.TenantId, integrationId, cancellationToken);
-		return Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> RenameAsync(
@@ -143,7 +138,7 @@ internal static class IntegrationManagementEndpoints
 			integrationId,
 			request.Name,
 			cancellationToken);
-		return Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> SetIntegrationStatusAsync(
@@ -158,7 +153,7 @@ internal static class IntegrationManagementEndpoints
 			integrationId,
 			request.Status,
 			cancellationToken);
-		return Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> ReplacePermissionsAsync(
@@ -173,7 +168,7 @@ internal static class IntegrationManagementEndpoints
 			integrationId,
 			request.Permissions,
 			cancellationToken);
-		return Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> IssueCredentialAsync(
@@ -188,7 +183,7 @@ internal static class IntegrationManagementEndpoints
 			integrationId,
 			request.ExpiresAtUtc,
 			cancellationToken);
-		return Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> RotateCredentialAsync(
@@ -205,7 +200,7 @@ internal static class IntegrationManagementEndpoints
 			credentialId,
 			request.ExpiresAtUtc,
 			cancellationToken);
-		return Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> RevokeCredentialAsync(
@@ -220,7 +215,7 @@ internal static class IntegrationManagementEndpoints
 			integrationId,
 			credentialId,
 			cancellationToken);
-		return Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> RegisterTrustedIssuerAsync(
@@ -237,7 +232,7 @@ internal static class IntegrationManagementEndpoints
 			cancellationToken);
 		if (result.IsSuccess == false)
 		{
-			return Map(result);
+			return ApiResultMapper.Map(result);
 		}
 
 		return Results.Created(
@@ -259,7 +254,7 @@ internal static class IntegrationManagementEndpoints
 			trustedProviderId,
 			request.IsActive,
 			cancellationToken);
-		return Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> UpdateTrustedIssuerAsync(
@@ -276,7 +271,7 @@ internal static class IntegrationManagementEndpoints
 			trustedProviderId,
 			request,
 			cancellationToken);
-		return Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> ReplaceTrustedSigningKeysAsync(
@@ -293,7 +288,7 @@ internal static class IntegrationManagementEndpoints
 			trustedProviderId,
 			request,
 			cancellationToken);
-		return Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> SetTokenExchangeStatusAsync(
@@ -308,7 +303,7 @@ internal static class IntegrationManagementEndpoints
 			integrationId,
 			request.IsEnabled,
 			cancellationToken);
-		return Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> SetDirectTrustStatusAsync(
@@ -323,42 +318,7 @@ internal static class IntegrationManagementEndpoints
 			integrationId,
 			request.IsEnabled,
 			cancellationToken);
-		return Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
-	private static IResult Map<TValue>(FormPlatform.Application.Abstractions.Result<TValue> result)
-	{
-		if (result.IsSuccess == true)
-		{
-			return Results.Ok(result.Value);
-		}
-
-		var statusCode = result.Error?.Code switch
-		{
-			IntegrationErrorCodes.NotFound => StatusCodes.Status404NotFound,
-			_ => StatusCodes.Status400BadRequest
-		};
-		return Results.Problem(
-			statusCode: statusCode,
-			title: result.Error?.Code,
-			detail: result.Error?.Description);
-	}
-
-	private static IResult Map(FormPlatform.Application.Abstractions.Result result)
-	{
-		if (result.IsSuccess == true)
-		{
-			return Results.NoContent();
-		}
-
-		var statusCode = result.Error?.Code switch
-		{
-			IntegrationErrorCodes.NotFound => StatusCodes.Status404NotFound,
-			_ => StatusCodes.Status400BadRequest
-		};
-		return Results.Problem(
-			statusCode: statusCode,
-			title: result.Error?.Code,
-			detail: result.Error?.Description);
-	}
 }

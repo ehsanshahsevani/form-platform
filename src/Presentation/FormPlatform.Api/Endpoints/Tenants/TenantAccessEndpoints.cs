@@ -23,7 +23,7 @@ internal static class TenantAccessEndpoints
 		CancellationToken cancellationToken)
 	{
 		var result = await tenantAccess.ReadAvailableTenantsAsync(request.SelectionTicket, cancellationToken);
-		return IdentityResultMapper.Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> SelectTenantAsync(
@@ -32,7 +32,7 @@ internal static class TenantAccessEndpoints
 		CancellationToken cancellationToken)
 	{
 		var result = await tenantAccess.SelectTenantAsync(request, cancellationToken);
-		return IdentityResultMapper.Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> SelectPlatformScopeAsync(
@@ -41,7 +41,7 @@ internal static class TenantAccessEndpoints
 		CancellationToken cancellationToken)
 	{
 		var result = await tenantAccess.SelectPlatformScopeAsync(request, cancellationToken);
-		return IdentityResultMapper.Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> AcceptInvitationAsync(
@@ -50,7 +50,7 @@ internal static class TenantAccessEndpoints
 		CancellationToken cancellationToken)
 	{
 		var result = await tenantAccess.AcceptInvitationAsync(request, cancellationToken);
-		return IdentityResultMapper.Map(result);
+		return ApiResultMapper.Map(result);
 	}
 }
 

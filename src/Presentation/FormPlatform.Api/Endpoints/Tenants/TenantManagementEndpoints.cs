@@ -45,7 +45,7 @@ internal static class TenantManagementEndpoints
 	{
 		var platformUserId = ReadPlatformUserId(principal);
 		var result = await tenants.CreateTenantAsync(platformUserId, request, cancellationToken);
-		return IdentityResultMapper.Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> ListTenantsAsync(
@@ -54,7 +54,7 @@ internal static class TenantManagementEndpoints
 		CancellationToken cancellationToken)
 	{
 		var result = await tenants.ListTenantsAsync(ReadPlatformUserId(principal), cancellationToken);
-		return IdentityResultMapper.Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> GetTenantAsync(
@@ -63,7 +63,7 @@ internal static class TenantManagementEndpoints
 		CancellationToken cancellationToken)
 	{
 		var result = await tenants.GetTenantAsync(tenantId, cancellationToken);
-		return IdentityResultMapper.Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> SetTenantStatusAsync(
@@ -73,7 +73,7 @@ internal static class TenantManagementEndpoints
 		CancellationToken cancellationToken)
 	{
 		var result = await tenants.SetTenantStatusAsync(tenantId, request.Status, cancellationToken);
-		return IdentityResultMapper.Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> UpdateTenantAsync(
@@ -83,7 +83,7 @@ internal static class TenantManagementEndpoints
 		CancellationToken cancellationToken)
 	{
 		var result = await tenants.UpdateTenantAsync(tenantId, request, cancellationToken);
-		return IdentityResultMapper.Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> ListMembersAsync(
@@ -92,7 +92,7 @@ internal static class TenantManagementEndpoints
 		CancellationToken cancellationToken)
 	{
 		var result = await tenants.ListMembersAsync(tenant.TenantId, cancellationToken);
-		return IdentityResultMapper.Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> GetMemberAsync(
@@ -105,7 +105,7 @@ internal static class TenantManagementEndpoints
 			tenant.TenantId,
 			membershipId,
 			cancellationToken);
-		return IdentityResultMapper.Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> InviteMemberAsync(
@@ -115,7 +115,7 @@ internal static class TenantManagementEndpoints
 		CancellationToken cancellationToken)
 	{
 		var result = await tenants.InviteMemberAsync(tenant.TenantId, request, cancellationToken);
-		return IdentityResultMapper.Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> ChangeMemberRoleAsync(
@@ -126,7 +126,7 @@ internal static class TenantManagementEndpoints
 		CancellationToken cancellationToken)
 	{
 		var result = await tenants.ChangeMemberRoleAsync(tenant.TenantId, membershipId, request.Role, cancellationToken);
-		return IdentityResultMapper.Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static async Task<IResult> ChangeMemberStatusAsync(
@@ -137,7 +137,7 @@ internal static class TenantManagementEndpoints
 		CancellationToken cancellationToken)
 	{
 		var result = await tenants.ChangeMemberStatusAsync(tenant.TenantId, membershipId, request.Status, cancellationToken);
-		return IdentityResultMapper.Map(result);
+		return ApiResultMapper.Map(result);
 	}
 
 	private static Guid ReadPlatformUserId(ClaimsPrincipal principal)

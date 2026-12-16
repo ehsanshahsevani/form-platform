@@ -1,6 +1,32 @@
 # Frontend API Contract
 
+See the dedicated [Form Builder Frontend Guide](Form-Builder-Frontend-Guide.en.md) for form editing, version lifecycle, field types, and respondent Runtime.
+
 The local HTTP profile uses `http://127.0.0.1:5080`; the HTTPS profile uses `https://127.0.0.1:7081`. These ports are configured in `src/Presentation/FormPlatform.Api/Properties/launchSettings.json`. Scalar API Reference is available at `/scalar` and the OpenAPI JSON at `/swagger/v1/swagger.json`.
+
+## Common API error format
+
+API errors use Problem Details. Clients should use `status` and `code` for handling, and `title`/`detail` for display. `errors` is always an array; individual validation issues contain `code`, `path`, and `message`. Successful responses are not wrapped in an envelope: they return the DTO or `204 No Content`.
+
+```json
+{
+  "type": "about:blank",
+  "title": "The request is invalid.",
+  "status": 400,
+  "detail": "The form schema is invalid.",
+  "instance": "/api/v1/forms/00000000-0000-0000-0000-000000000101/versions",
+  "code": "Forms.InvalidSchema",
+  "errors": [
+    {
+      "code": "field.type.unknown",
+      "path": "pages[0].sections[0].fields[0].type",
+      "message": "The field type is not supported."
+    }
+  ]
+}
+```
+
+Unexpected exceptions return `500` with `code: internal.error`; exception details remain in server logs. `POST /connect/token` is a protocol-specific exception and returns `error` and `error_description` using the Token Exchange error format.
 
 ## Authentication and scope selection
 

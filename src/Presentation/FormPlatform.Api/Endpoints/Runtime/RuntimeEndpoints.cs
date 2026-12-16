@@ -118,9 +118,11 @@ internal static class RuntimeEndpoints
 	{
 		if (TryReadData(request, out var dataJson) == false)
 		{
-			return Results.Problem(
-				statusCode: StatusCodes.Status400BadRequest,
-				title: "Submission data is required.");
+			return ApiProblemResponses.Create(
+				StatusCodes.Status400BadRequest,
+				"submission.data.required",
+				"The request is invalid.",
+				"Submission data is required.");
 		}
 
 		var result = await manager.CreateAsync(formId, versionId, dataJson, cancellationToken);
@@ -136,9 +138,11 @@ internal static class RuntimeEndpoints
 	{
 		if (TryReadData(request, out var dataJson) == false)
 		{
-			return Results.Problem(
-				statusCode: StatusCodes.Status400BadRequest,
-				title: "Submission data is required.");
+			return ApiProblemResponses.Create(
+				StatusCodes.Status400BadRequest,
+				"submission.data.required",
+				"The request is invalid.",
+				"Submission data is required.");
 		}
 
 		var result = await manager.CreatePublicAsync(formId, versionId, dataJson, cancellationToken);

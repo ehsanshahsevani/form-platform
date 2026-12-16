@@ -1,6 +1,32 @@
 # قرارداد API برای تیم فرانت‌اند
 
+برای راهنمای مرحله‌به‌مرحلهٔ فرم‌ساز، ورژن‌ها، Field Typeها و Runtime به [راهنمای Form Builder](Form-Builder-Frontend-Guide.fa.md) مراجعه کنید.
+
 Base URL پروفایل HTTP محلی `http://127.0.0.1:5080` است؛ پروفایل HTTPS از `https://127.0.0.1:7081` استفاده می‌کند. این پورت‌ها در `src/Presentation/FormPlatform.Api/Properties/launchSettings.json` تنظیم شده‌اند. Scalar API Reference در `/scalar` و OpenAPI JSON در `/swagger/v1/swagger.json` ارائه می‌شود.
+
+## قالب مشترک خطاهای API
+
+خطاهای API با قالب Problem Details برمی‌گردند. کلاینت می‌تواند `status` و `code` را برای تصمیم‌گیری بخواند؛ `title` و `detail` برای نمایش هستند. `errors` همیشه آرایه است و برای خطاهای جزئی، هر مورد `code`, `path`, `message` دارد. پاسخ‌های موفق envelope ندارند و DTO یا `204 No Content` برمی‌گردانند.
+
+```json
+{
+  "type": "about:blank",
+  "title": "The request is invalid.",
+  "status": 400,
+  "detail": "The form schema is invalid.",
+  "instance": "/api/v1/forms/00000000-0000-0000-0000-000000000101/versions",
+  "code": "Forms.InvalidSchema",
+  "errors": [
+    {
+      "code": "field.type.unknown",
+      "path": "pages[0].sections[0].fields[0].type",
+      "message": "The field type is not supported."
+    }
+  ]
+}
+```
+
+Exceptionهای پیش‌بینی‌نشده با `500` و `code: internal.error` برمی‌گردند؛ متن و جزئیات فنی exception فقط در لاگ می‌مانند. مسیر OAuth یعنی `POST /connect/token` استثنای قراردادی است و خطا را با `error` و `error_description` طبق فرمت Token Exchange می‌دهد.
 
 ## احراز هویت و انتخاب دسترسی
 

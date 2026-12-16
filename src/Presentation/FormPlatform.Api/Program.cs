@@ -25,6 +25,24 @@ using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddProblemDetails(options =>
+{
+	options.CustomizeProblemDetails = context =>
+	{
+		var problem = context.ProblemDetails;
+		problem.Instance ??= context.HttpContext.Request.Path.ToString();
+		if (problem.Extensions.ContainsKey("code") == false)
+		{
+			problem.Extensions["code"] = ApiProblemResponses.CodeFor(
+				context.HttpContext.Response.StatusCode);
+		}
+
+		if (problem.Extensions.ContainsKey("errors") == false)
+		{
+			problem.Extensions["errors"] = Array.Empty<object>();
+		}
+	};
+});
 builder.Services.AddSwaggerGen(options =>
 {
 	options.AddSecurityDefinition(
@@ -61,6 +79,12 @@ builder.Services.AddFormsInfrastructure(builder.Configuration);
 
 var app = builder.Build();
 app.UseMiddleware<ApiExceptionMiddleware>();
+app.UseStatusCodePages(async statusCodeContext =>
+{
+	var httpContext = statusCodeContext.HttpContext;
+	var problem = ApiProblemResponses.ForStatusCode(httpContext.Response.StatusCode);
+	await problem.ExecuteAsync(httpContext);
+});
 app.UseRouting();
 app.UseCors();
 app.UseRateLimiter();

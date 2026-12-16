@@ -1,5 +1,7 @@
 # Frontend Integration Guide
 
+For the detailed form-builder workflow, schema, field types, version lifecycle, and Runtime routes, see the [Form Builder Frontend Guide](Form-Builder-Frontend-Guide.en.md).
+
 This guide describes only workflows backed by current routes. Missing workflows are listed at the end.
 
 ## Login and Tenant selection
