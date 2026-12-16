@@ -10,6 +10,7 @@ internal sealed class PlatformUserDirectory(IPlatformUserStore users) : IPlatfor
 		CancellationToken cancellationToken)
 	{
 		var user = await users.FindByIdAsync(platformUserId, cancellationToken);
+		
 		if (user is null)
 		{
 			return null;

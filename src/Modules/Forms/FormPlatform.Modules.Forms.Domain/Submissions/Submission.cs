@@ -73,6 +73,7 @@ public sealed class Submission : AggregateRoot<Guid>
 		var hasExternalSubject = string.IsNullOrWhiteSpace(externalSubjectId) == false;
 		var hasIntegration = integrationId.HasValue == true && integrationId.Value != Guid.Empty;
 		var hasIssuer = string.IsNullOrWhiteSpace(issuer) == false;
+
 		if (hasExternalSubject != hasIntegration || hasExternalSubject != hasIssuer)
 		{
 			throw new ArgumentException("External respondent identity must be complete.", nameof(externalSubjectId));

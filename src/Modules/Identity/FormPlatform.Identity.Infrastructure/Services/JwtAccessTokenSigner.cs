@@ -29,7 +29,9 @@ internal sealed class JwtAccessTokenSigner(RsaJwtKeyRing keyRing) : IJwtAccessTo
 			request.IssuedAtUtc,
 			request.ExpiresAtUtc,
 			keyRing.SigningCredentials);
+
 		token.Header["typ"] = "at+jwt";
+
 		var accessToken = new JwtSecurityTokenHandler().WriteToken(token);
 		return Task.FromResult(accessToken);
 	}

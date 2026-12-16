@@ -23,9 +23,11 @@ internal sealed class PlatformAdminBootstrapper(
 
 		var canonicalPhone = PlatformPhoneNumber.Create(phoneNumber);
 		var canonicalEmail = PlatformEmailAddress.Create(email);
+
 		var existing = await db.PlatformUsers
 			.Where(user => user.PhoneNumber == canonicalPhone)
 			.SingleOrDefaultAsync(cancellationToken);
+
 		if (existing is not null)
 		{
 			return existing.Id;
@@ -38,10 +40,15 @@ internal sealed class PlatformAdminBootstrapper(
 		}
 
 		var nowUtc = DateTime.UtcNow;
+
 		var user = PlatformUser.Create(canonicalPhone, canonicalEmail, nowUtc);
+
 		user.MarkCredentialConfigured(nowUtc);
+
 		var passwordHash = passwordHasher.HashPassword(user, password);
+
 		await db.PlatformUsers.AddAsync(user, cancellationToken);
+
 		await db.Credentials.AddAsync(
 			new PlatformCredentialRecord
 			{
@@ -50,6 +57,7 @@ internal sealed class PlatformAdminBootstrapper(
 				UpdatedAtUtc = nowUtc
 			},
 			cancellationToken);
+
 		await db.SaveChangesAsync(cancellationToken);
 		return user.Id;
 	}

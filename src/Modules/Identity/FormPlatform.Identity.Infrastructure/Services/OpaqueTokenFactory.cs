@@ -8,10 +8,12 @@ internal sealed class OpaqueTokenFactory : ISelectionTicketTokenFactory, IRefres
 	public (string Token, string Hash) Create()
 	{
 		var randomBytes = RandomNumberGenerator.GetBytes(32);
+
 		var token = Convert.ToBase64String(randomBytes)
 			.TrimEnd('=')
 			.Replace('+', '-')
 			.Replace('/', '_');
+
 		return (token, Hash(token));
 	}
 

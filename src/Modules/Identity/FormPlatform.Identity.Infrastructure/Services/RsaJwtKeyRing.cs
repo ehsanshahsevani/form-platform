@@ -20,14 +20,17 @@ public sealed class RsaJwtKeyRing : IDisposable
 		Issuer = issuer;
 		Audience = audience;
 		RuntimeAudiences = runtimeAudiences;
+
 		ValidAudiences = new[] { audience }
 			.Concat(runtimeAudiences)
 			.Distinct(StringComparer.Ordinal)
 			.ToArray();
+
 		AccessTokenLifetime = TimeSpan.FromMinutes(accessTokenLifetimeMinutes);
+
 		ActiveKeyId = activeKeyId;
-		SigningCredentials = signingCredentials;
 		ValidationKeys = validationKeys;
+		SigningCredentials = signingCredentials;
 	}
 
 	public string Issuer { get; }
@@ -79,11 +82,14 @@ public sealed class RsaJwtKeyRing : IDisposable
 	{
 		var rsa = RSA.Create(3072);
 		var keyId = "development-ephemeral";
+
 		var securityKey = new RsaSecurityKey(rsa)
 		{
 			KeyId = keyId
 		};
+
 		var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.RsaSha256);
+
 		var keyRing = new RsaJwtKeyRing(
 			settings.Issuer,
 			settings.ManagementAudience,
@@ -92,7 +98,9 @@ public sealed class RsaJwtKeyRing : IDisposable
 			keyId,
 			credentials,
 			[securityKey]);
+
 		keyRing._ownedKeys.Add(rsa);
+
 		return keyRing;
 	}
 
@@ -102,6 +110,7 @@ public sealed class RsaJwtKeyRing : IDisposable
 			.GroupBy(key => key.KeyId, StringComparer.Ordinal)
 			.Where(group => group.Count() > 1)
 			.Any();
+
 		if (duplicateKeyIds == true)
 		{
 			throw new InvalidOperationException("JWT signing key identifiers must be unique.");
@@ -111,6 +120,7 @@ public sealed class RsaJwtKeyRing : IDisposable
 		var ownedKeys = new List<RSA>();
 		RSA? activeRsa = null;
 		JwtSigningKeySettings? activeSettings = null;
+
 		try
 		{
 			foreach (var keySettings in settings.SigningKeys)
@@ -123,17 +133,20 @@ public sealed class RsaJwtKeyRing : IDisposable
 
 				var publicRsa = RSA.Create();
 				publicRsa.ImportFromPem(keySettings.PublicKeyPem);
+
 				if (publicRsa.KeySize < 2048)
 				{
 					publicRsa.Dispose();
 					throw new InvalidOperationException("JWT RSA keys must be at least 2048 bits.");
 				}
+
 				ownedKeys.Add(publicRsa);
 
 				var validationKey = new RsaSecurityKey(publicRsa)
 				{
 					KeyId = keySettings.KeyId
 				};
+
 				validationKeys.Add(validationKey);
 
 				if (string.Equals(keySettings.KeyId, settings.ActiveKeyId, StringComparison.Ordinal) == true)
@@ -145,12 +158,14 @@ public sealed class RsaJwtKeyRing : IDisposable
 
 					activeRsa = RSA.Create();
 					activeRsa.ImportFromPem(keySettings.PrivateKeyPem);
+
 					var publicParameters = publicRsa.ExportParameters(false);
 					var privateKeyPublicParameters = activeRsa.ExportParameters(false);
 					var publicModulus = publicParameters.Modulus ?? Array.Empty<byte>();
 					var privateModulus = privateKeyPublicParameters.Modulus ?? Array.Empty<byte>();
 					var publicExponent = publicParameters.Exponent ?? Array.Empty<byte>();
 					var privateExponent = privateKeyPublicParameters.Exponent ?? Array.Empty<byte>();
+
 					if (publicModulus.AsSpan().SequenceEqual(privateModulus) == false
 						|| publicExponent.AsSpan().SequenceEqual(privateExponent) == false)
 					{
@@ -171,6 +186,7 @@ public sealed class RsaJwtKeyRing : IDisposable
 			{
 				KeyId = activeSettings.KeyId
 			};
+
 			var credentials = new SigningCredentials(activeKey, SecurityAlgorithms.RsaSha256);
 			var keyRing = new RsaJwtKeyRing(
 				settings.Issuer,
@@ -180,7 +196,9 @@ public sealed class RsaJwtKeyRing : IDisposable
 				activeSettings.KeyId,
 				credentials,
 				validationKeys);
+
 			keyRing._ownedKeys.AddRange(ownedKeys);
+
 			return keyRing;
 		}
 		catch

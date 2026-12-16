@@ -18,6 +18,7 @@ internal sealed class DevelopmentOtpCodeSender(ILogger<DevelopmentOtpCodeSender>
 			"Development OTP for {PhoneNumber}: {OtpCode}",
 			phoneNumber,
 			code);
+			
 		return Task.CompletedTask;
 	}
 }

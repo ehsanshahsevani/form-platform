@@ -92,8 +92,11 @@ internal sealed class JwtManagementTokenIssuer(
 		var nowUtc = clock.UtcNow;
 		var accessTokenExpiresAtUtc = nowUtc.Add(keyRing.AccessTokenLifetime);
 		var refreshTokenExpiresAtUtc = nowUtc.Add(configuration.RefreshTokenLifetime);
+
 		var refreshToken = refreshTokens.Create();
+
 		var claims = CreateClaims(session, tenantId, tenantRole, platformAdmin, nowUtc);
+
 		var token = new JwtSecurityToken(
 			keyRing.Issuer,
 			keyRing.Audience,
@@ -102,6 +105,7 @@ internal sealed class JwtManagementTokenIssuer(
 			accessTokenExpiresAtUtc,
 			keyRing.SigningCredentials);
 		var accessToken = new JwtSecurityTokenHandler().WriteToken(token);
+
 		var updated = await sessions.SetScopeAndRefreshTokenAsync(
 			session.SessionId,
 			tenantId,
@@ -111,6 +115,7 @@ internal sealed class JwtManagementTokenIssuer(
 			nowUtc,
 			refreshTokenExpiresAtUtc,
 			cancellationToken);
+
 		if (updated == false)
 		{
 			throw new InvalidOperationException("The authentication session is no longer active.");
@@ -133,6 +138,7 @@ internal sealed class JwtManagementTokenIssuer(
 		CancellationToken cancellationToken)
 	{
 		var tokenSet = CreateTokenSet(session, tenantId, tenantRole, platformAdmin);
+
 		var rotated = await sessions.RotateRefreshTokenAsync(
 			session.SessionId,
 			expectedRefreshTokenHash,
@@ -140,6 +146,7 @@ internal sealed class JwtManagementTokenIssuer(
 			tokenSet.RefreshTokenExpiresAtUtc,
 			clock.UtcNow,
 			cancellationToken);
+
 		if (rotated == false)
 		{
 			await sessions.RevokeAsync(session.SessionId, clock.UtcNow, cancellationToken);
@@ -158,8 +165,11 @@ internal sealed class JwtManagementTokenIssuer(
 		var nowUtc = clock.UtcNow;
 		var accessTokenExpiresAtUtc = nowUtc.Add(keyRing.AccessTokenLifetime);
 		var refreshTokenExpiresAtUtc = nowUtc.Add(configuration.RefreshTokenLifetime);
+
 		var refreshToken = refreshTokens.Create();
+
 		var claims = CreateClaims(session, tenantId, tenantRole, platformAdmin, nowUtc);
+
 		var token = new JwtSecurityToken(
 			keyRing.Issuer,
 			keyRing.Audience,
@@ -167,6 +177,7 @@ internal sealed class JwtManagementTokenIssuer(
 			nowUtc,
 			accessTokenExpiresAtUtc,
 			keyRing.SigningCredentials);
+
 		var accessToken = new JwtSecurityTokenHandler().WriteToken(token);
 
 		return new ManagementTokenSet(
