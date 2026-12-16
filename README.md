@@ -11,7 +11,7 @@ cp .env.example .env   # optional; sane defaults are built in
 docker compose up --build
 ```
 
-This starts PostgreSQL, applies all FluentMigrator migrations to the initialized database, then starts the API. Swagger UI is at `http://localhost:8080/swagger`; health is at `http://localhost:8080/health`.
+This starts PostgreSQL, applies all FluentMigrator migrations to the initialized database, then starts the API. Scalar API Reference is at `http://localhost:8080/scalar`; health is at `http://localhost:8080/health`.
 
 ## Run the API locally
 
@@ -22,7 +22,7 @@ dotnet run --project src/Migrations/FormPlatform.Migrations
 dotnet run --project src/Presentation/FormPlatform.Api
 ```
 
-Swagger UI is at `/swagger`; health is at `/health`. In Development, Forms requests require `X-Tenant-Id` and may include `X-User-Id`. The header resolver is not registered in other environments. Production Forms requests remain rejected until authenticated tenant resolution is connected. Never send tenant identity in request bodies.
+Scalar API Reference is at `/scalar`, and the OpenAPI document is at `/swagger/v1/swagger.json`. In Development, Forms requests require `X-Tenant-Id` and may include `X-User-Id`. The header resolver is not registered in other environments. Production Forms requests remain rejected until authenticated tenant resolution is connected. Never send tenant identity in request bodies.
 
 ## Build and test
 

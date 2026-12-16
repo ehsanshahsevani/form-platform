@@ -1,6 +1,6 @@
 # قرارداد API برای تیم فرانت‌اند
 
-Base URL پروفایل HTTP محلی `http://127.0.0.1:5080` است؛ پروفایل HTTPS از `https://127.0.0.1:7081` استفاده می‌کند. این پورت‌ها در `src/Presentation/FormPlatform.Api/Properties/launchSettings.json` تنظیم شده‌اند. Swagger UI در `/swagger` و OpenAPI JSON در `/swagger/v1/swagger.json` ارائه می‌شود.
+Base URL پروفایل HTTP محلی `http://127.0.0.1:5080` است؛ پروفایل HTTPS از `https://127.0.0.1:7081` استفاده می‌کند. این پورت‌ها در `src/Presentation/FormPlatform.Api/Properties/launchSettings.json` تنظیم شده‌اند. Scalar API Reference در `/scalar` و OpenAPI JSON در `/swagger/v1/swagger.json` ارائه می‌شود.
 
 ## احراز هویت و انتخاب دسترسی
 

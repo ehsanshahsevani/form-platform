@@ -9,7 +9,8 @@
 		<ProjectReference Include="../../Modules/Integration/FormPlatform.Integration.Application/FormPlatform.Integration.Application.csproj"/>
 		<ProjectReference Include="../../Modules/Integration/FormPlatform.Integration.Infrastructure/FormPlatform.Integration.Infrastructure.csproj"/>
 		<ProjectReference Include="../../Modules/TenantManagement/FormPlatform.TenantManagement.Contracts/FormPlatform.TenantManagement.Contracts.csproj"/>
-		<PackageReference Include="Swashbuckle.AspNetCore"/><PackageReference Include="Microsoft.AspNetCore.OpenApi"/>
+		<PackageReference Include="Swashbuckle.AspNetCore"/>
+		<PackageReference Include="Scalar.AspNetCore"/>
 	</ItemGroup>
 	<ItemGroup>
 		<InternalsVisibleTo Include="FormPlatform.Api.IntegrationTests" />

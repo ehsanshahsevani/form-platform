@@ -21,6 +21,7 @@ using FormPlatform.Modules.Forms.Infrastructure;
 using FormPlatform.TenantManagement.Application;
 using FormPlatform.TenantManagement.Application.Roles;
 using FormPlatform.TenantManagement.Infrastructure;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddEndpointsApiExplorer();
@@ -66,8 +67,11 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseTenantResolution();
-app.UseSwagger();
-app.UseSwaggerUI();
+app.MapSwagger();
+app.MapScalarApiReference(options =>
+{
+	options.WithOpenApiRoutePattern("/swagger/{documentName}/swagger.json");
+});
 
 app.MapGet("/health", HealthEndpoint.GetHealth);
 app.MapFormsEndpoints(app.Environment);

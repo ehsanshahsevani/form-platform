@@ -1,6 +1,6 @@
 # Frontend API Contract
 
-The local HTTP profile uses `http://127.0.0.1:5080`; the HTTPS profile uses `https://127.0.0.1:7081`. These ports are configured in `src/Presentation/FormPlatform.Api/Properties/launchSettings.json`. Swagger UI is available at `/swagger` and the OpenAPI JSON at `/swagger/v1/swagger.json`.
+The local HTTP profile uses `http://127.0.0.1:5080`; the HTTPS profile uses `https://127.0.0.1:7081`. These ports are configured in `src/Presentation/FormPlatform.Api/Properties/launchSettings.json`. Scalar API Reference is available at `/scalar` and the OpenAPI JSON at `/swagger/v1/swagger.json`.
 
 ## Authentication and scope selection
 
