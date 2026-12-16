@@ -38,6 +38,30 @@ public sealed class Tenant : AggregateRoot<Guid>
 		return new Tenant(Guid.NewGuid(), code.Trim(), name.Trim(), TenantStatus.Active, createdAtUtc);
 	}
 
+	public static Tenant Create(
+		Guid id,
+		string? code,
+		string? name,
+		DateTime createdAtUtc)
+	{
+		if (id == Guid.Empty)
+		{
+			throw new ArgumentException("Tenant ID must be non-empty.", nameof(id));
+		}
+
+		if (string.IsNullOrWhiteSpace(code))
+		{
+			throw new ArgumentException("Tenant code is required.", nameof(code));
+		}
+
+		if (string.IsNullOrWhiteSpace(name))
+		{
+			throw new ArgumentException("Tenant name is required.", nameof(name));
+		}
+
+		return new Tenant(id, code.Trim(), name.Trim(), TenantStatus.Active, createdAtUtc);
+	}
+
 	public void ChangeStatus(TenantStatus status)
 	{
 		if (Enum.IsDefined(status) == false)

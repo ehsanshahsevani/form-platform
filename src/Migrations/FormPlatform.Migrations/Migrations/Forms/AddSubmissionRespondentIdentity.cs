@@ -21,7 +21,6 @@ public sealed class AddSubmissionRespondentIdentity : Migration
 			.AddColumn("Issuer")
 			.AsString(512)
 			.Nullable();
-
 	}
 
 	public override void Down()

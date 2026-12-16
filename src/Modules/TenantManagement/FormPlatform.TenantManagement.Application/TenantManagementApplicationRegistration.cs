@@ -9,6 +9,7 @@ public static class TenantManagementApplicationRegistration
 	{
 		services.AddScoped<ITenantAccessService, TenantAccessService>();
 		services.AddScoped<ITenantAdministrationService, TenantAdministrationService>();
+		services.AddScoped<IExternalAdministratorProvisioningService, ExternalAdministratorProvisioningService>();
 		return services;
 	}
 }

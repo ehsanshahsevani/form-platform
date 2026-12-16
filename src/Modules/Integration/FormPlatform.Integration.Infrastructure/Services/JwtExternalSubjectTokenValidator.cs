@@ -121,6 +121,19 @@ internal sealed class JwtExternalSubjectTokenValidator : IExternalSubjectTokenVa
 			var clientIdentifier = principal.FindFirst("client_id")?.Value;
 			var tokenId = principal.FindFirst("jti")?.Value;
 			var issuedAt = ReadUnixTime(principal.FindFirst("iat")?.Value);
+			var externalTenantIdValue = principal.FindFirst("lab_id")?.Value;
+			Guid? externalTenantId = null;
+			if (string.IsNullOrWhiteSpace(externalTenantIdValue) == false)
+			{
+				if (Guid.TryParse(externalTenantIdValue, out var parsedTenantId) == false
+					|| parsedTenantId == Guid.Empty)
+				{
+					return null;
+				}
+
+				externalTenantId = parsedTenantId;
+			}
+
 			if (string.IsNullOrWhiteSpace(subject) == true
 				|| string.IsNullOrWhiteSpace(purpose) == true
 				|| string.IsNullOrWhiteSpace(clientIdentifier) == true
@@ -149,7 +162,10 @@ internal sealed class JwtExternalSubjectTokenValidator : IExternalSubjectTokenVa
 				IntegrationAuthenticationMethod.SignedExternalAssertion,
 				parsedToken.Typ,
 				clientIdentifier,
-				tokenId);
+				tokenId,
+				externalTenantId,
+				principal.FindFirst("phone_number")?.Value,
+				principal.FindFirst("email")?.Value);
 			return evidence;
 		}
 		catch (Exception exception) when (

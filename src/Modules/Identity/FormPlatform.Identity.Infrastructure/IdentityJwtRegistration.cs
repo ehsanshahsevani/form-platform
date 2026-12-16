@@ -49,6 +49,22 @@ public static class IdentityJwtRegistration
 				policy => policy
 					.RequireAuthenticatedUser()
 					.RequireClaim("token_purpose", "management"));
+			options.AddPolicy(
+				"management-or-external",
+				policy =>
+				{
+					policy.AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme, "DirectTrust");
+					policy.RequireAuthenticatedUser();
+					policy.RequireAssertion(context =>
+						context.User.HasClaim("token_purpose", "management")
+						|| context.User.HasClaim("token_purpose", "external_respondent"));
+				});
+			options.AddPolicy(
+				"external-management",
+				policy => policy
+					.AddAuthenticationSchemes("DirectTrust")
+					.RequireAuthenticatedUser()
+					.RequireClaim("token_purpose", "external_respondent"));
 		});
 		return services;
 	}

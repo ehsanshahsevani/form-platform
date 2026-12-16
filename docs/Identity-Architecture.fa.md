@@ -1,23 +1,46 @@
-# هویت داخلی پلتفرم
+# معماری هویت FormPlatform
 
-## مسئولیت
+## مسئولیت و انواع هویت
 
-Identity افرادی را احراز هویت و مدیریت می‌کند که به محیط مدیریتی FormPlatform دسترسی دارند. کاربران نهایی یا پاسخ‌دهندگان اپلیکیشن‌های متصل، Platform User نیستند. هویت اپلیکیشن خارجی، اعتبارنامهٔ Integration، توکن مورد اعتماد خارجی و نگاشت subject خارجی مربوط به مرز Integration در آینده است.
+Identity حساب‌های مدیریتی FormPlatform و چرخهٔ نشست و توکن آن‌ها را مدیریت می‌کند. سه هویت از هم جدا هستند:
 
-Identity مالک Platform User، وضعیت اعتبارنامه، چرخهٔ حساب پلتفرم، نشست‌های احراز هویت و قراردادهای چرخهٔ توکن است. مالک عضویت Tenant نیست و به TenantManagement، Forms، Runtime، Submission یا Integration وابستگی ندارد.
+1. `PlatformUser` حساب مدیریتی داخلی FormPlatform است.
+2. مدیر Labrator با JWT خارجی شناخته می‌شود و پس از اعتبارسنجی، زوج `(issuer, sub)` او به یک `PlatformUser` محلی پیوند می‌خورد تا نقش‌های مدیریتی FormPlatform قابل بررسی باشد.
+3. پاسخ‌دهندهٔ فرم در Runtime با هویت خارجی `(IntegrationId, ExternalSubjectId)` شناخته می‌شود و برای ارسال پاسخ به `PlatformUser` نیاز ندارد.
 
-## Platform User
+هویت Client مربوط به Integration نیز درخواست را به یک Integration ثبت‌شده، Tenant و مجموعهٔ مجوزها وصل می‌کند. اعتبارسنجی JWT خارجی و اعتماد به issuer/key در مرز Integration انجام می‌شود؛ Identity کلید یا credential مربوط به Integration را نگه نمی‌دارد.
 
-`PlatformUser` شمارهٔ موبایل ایران و ایمیل نرمال‌شده، وضعیت اعتبارنامه، وضعیت حساب، زمان تأیید ایمیل و زمان ایجاد/به‌روزرسانی را دارد. شمارهٔ موبایل شناسهٔ ورود و نام کاربری حساب است و با `PlatformPhoneNumber` مدل می‌شود؛ قالب ذخیره‌شده ده رقم ASCII بدون صفر یا پیش‌شمارهٔ کشور است، مانند `9172033053`. ایمیل اطلاعات تماس است و شناسهٔ ورود نیست. `PlatformEmailAddress` نیز value object دامنه است. رمز hash‌شده در Domain وجود ندارد؛ hash و بررسی اعتبارنامه در adapter آیندهٔ Infrastructure قرار می‌گیرد. اطلاعات پروفایل شخصی مدل نمی‌شود.
+## PlatformUser و نقش‌ها
 
-وضعیت حساب پلتفرم از وضعیت عضویت جداست. غیرفعال‌کردن Platform User عضویت‌های Tenant را تغییر نمی‌دهد و تغییر عضویت، حساب Platform User را فعال یا غیرفعال نمی‌کند.
+`PlatformUser` شمارهٔ موبایل ایران و ایمیل نرمال‌شده، وضعیت اعتبارنامه و حساب، زمان تأیید ایمیل و زمان‌های ایجاد/به‌روزرسانی را دارد. موبایل شناسهٔ ورود است و به ده رقم ASCII بدون صفر یا پیش‌شمارهٔ کشور نرمال می‌شود؛ نمونه `9172033053`. ایمیل شناسهٔ ورود نیست. اطلاعات پروفایل شخصی در مدل فعلی وجود ندارد.
 
-## قراردادهای احراز هویت و مجوزدهی
+وضعیت حساب از عضویت Tenant جداست. `PlatformAdmin` نقش سطح پلتفرم است؛ `TenantAdmin` و `TenantMember` نقش‌های عضویت Tenant هستند. Identity مالک عضویت Tenant نیست؛ TenantManagement عضویت و نقش Tenant را نگه می‌دارد و endpointهای مدیریتی آن را بررسی می‌کنند.
 
-`PlatformAdmin` نقش سطح پلتفرم است و از `TenantRole` شامل `TenantAdmin` و `TenantMember` جداست. Identity Contracts قراردادهای مستقل از provider برای خواندن نقش پلتفرم، اعتبارسنجی بلیت انتخاب و صدور توکن مدیریتی ارائه می‌کند. TenantManagement Application پس از بررسی scope درخواستی می‌تواند این قراردادها را مصرف کند. Identity خودش عضویت را نمی‌خواند.
+## ورود داخلی و توکن مدیریتی
 
-قرارداد Application ورود با شمارهٔ موبایل و رمز، refresh و خروج را تعریف می‌کند. ثبت‌نام عمومی غیرفعال است. کاربران از مسیر bootstrap امن یا فرایند مدیریتی مجاز ساخته می‌شوند؛ عضویت Tenant جداگانه و توسط جریان مجاز TenantManagement برقرار می‌شود.
+API داخلی از ورود با موبایل و رمز یا OTP، بازیابی رمز، refresh، logout، تغییر رمز و دریافت کاربر جاری پشتیبانی می‌کند. پس از اعتبارسنجی ورود، جریان scope selection از بلیت کوتاه‌عمر استفاده می‌کند تا کاربر scope یک Tenant یا Platform را انتخاب کند. سپس FormPlatform یک توکن مدیریتی با `token_purpose=management` صادر می‌کند. ثبت‌نام عمومی وجود ندارد.
 
-## مرز پیاده‌سازی
+توکن داخلی را با Labrator JWT اشتباه نگیرید: issuer، audience، کلید امضا، purpose و روش دریافت آن متفاوت است. جزئیات endpointهای مدیریتی در [جریان احراز هویت](Authentication-Flow.fa.md) و [قرارداد توکن](Token-Contract.fa.md) آمده است.
 
-پروژه‌ها فقط Domain، Application و Contracts دارند. اتصال ASP.NET Core Identity، Endpoint احراز هویت، hash رمز، ذخیره‌سازی پایگاه داده، EF Core، migration، صدور/اعتبارسنجی JWT، provider مربوط به OIDC و مدل پاسخ‌دهندهٔ خارجی پیاده‌سازی نشده‌اند. OIDC آینده فقط برای Platform User مدیریتی است و نباید برای پاسخ‌دهندگان فرم اجباری شود.
+## مدیر خارجی Labrator و آماده‌سازی محلی
+
+فرانت‌اند Labrator همان Bearer token صادرشده توسط Labrator را همراه `X-Integration-Id` و `X-Integration-Audience` می‌فرستد. FormPlatform با تنظیم Direct Trust متعلق به Integration، امضا، issuer، audience، الگوریتم، زمان اعتبار، `kid`، token purpose، subject و scope را اعتبارسنجی می‌کند. مجوز لازم باید هم در scope امضاشدهٔ token و هم در permissionهای Integration موجود باشد.
+
+دو endpoint آماده‌سازی، حساب خارجی را به `PlatformUser` وصل می‌کنند:
+
+- `/api/v1/provisioning/platform-admin` هویت را آماده و نقش محلی `PlatformAdmin` را تضمین می‌کند.
+- `/api/v1/provisioning/tenant-admin` هویت را آماده، Tenant متناظر با `lab_id` را تضمین و عضویت فعال `TenantAdmin` را ایجاد یا ارتقا می‌دهد.
+
+پیوند خارجی با زوج `(issuer, sub)` ذخیره می‌شود. اگر کاربر محلی با شمارهٔ موبایل token پیدا شود، به همان حساب وصل می‌شود؛ در غیر این صورت حساب بدون گذرواژه ساخته می‌شود. در نبود ایمیل، مقدار رزروشدهٔ `@labrator.invalid` برای فیلد اجباری مدل استفاده می‌شود. این فرآیند گذرواژه یا توکن مدیریتی FormPlatform صادر نمی‌کند.
+
+Scopeهای provisioning و مدیریت فرم جدا هستند: `identity.platform_admin.provision` یا `identity.tenant_admin.provision` برای endpoint آماده‌سازی و `form.platform.manage` یا `form.tenant.manage` برای عملیات فرم. مدیر Tenant باید `lab_id` به‌شکل GUID داشته باشد که با Tenant متصل به Integration برابر باشد.
+
+در درخواست مدیریت فرم بعدی، Direct Trust زوج `(issuer, sub)` را به PlatformUser محلی تبدیل می‌کند. فیلتر endpoint نقش `PlatformAdmin` یا عضویت فعال `TenantAdmin` را بررسی می‌کند. در Runtime subject خارجی حفظ می‌شود و Tenant از Integration گرفته می‌شود؛ برای Runtime حساب محلی ساخته نمی‌شود.
+
+## ذخیره‌سازی و مرز ماژول‌ها
+
+جدول `ExternalPlatformIdentities` زوج issuer و subject را به PlatformUser وصل می‌کند و روی زوج، یکتایی دارد. Migration آن `AddExternalPlatformIdentities` است. ذخیرهٔ identity و Tenant در دو persistence context است؛ در شکست میانی، تکرار درخواست provisioning عملیات باقی‌مانده را کامل می‌کند.
+
+هویت خارجی مدیریتی بخشی از قرارداد Identity است، اما اعتبارسنجی توکن و permission Integration در Integration قرار دارند و عضویت در TenantManagement. Direct Trust برای Runtime و endpointهای تعریف‌شدهٔ مدیریت فرم و provisioning استفاده می‌شود؛ این با Token Exchange داخلی FormPlatform یکی نیست.
+
+بررسی نقش فعلی از رکوردهای محلی FormPlatform انجام می‌شود. OpenFGA هنوز در این مسیر استفاده نمی‌شود. جزئیات claimها، ترتیب درخواست‌ها و پیش‌نیاز استقرار در [اتصال هویت خارجی و آماده‌سازی مدیران](External-Identity-Provisioning.fa.md) مستند شده است.

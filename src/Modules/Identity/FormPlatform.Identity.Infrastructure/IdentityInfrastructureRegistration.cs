@@ -41,6 +41,7 @@ public static class IdentityInfrastructureRegistration
 			options => options.UseNpgsql(connectionString));
 		services.AddSingleton<IIdentityConfiguration>(new ConfiguredIdentityConfiguration(settings));
 		services.AddScoped<IPlatformUserStore, EfPlatformUserStore>();
+		services.AddScoped<IExternalPlatformIdentityProvisioner, ExternalPlatformIdentityProvisioner>();
 		services.AddScoped<IPlatformUserDirectory, PlatformUserDirectory>();
 		services.AddScoped<IPlatformAdminBootstrapper, PlatformAdminBootstrapper>();
 		services.AddScoped<IPlatformPasswordCredentialStore, EfPlatformPasswordCredentialStore>();

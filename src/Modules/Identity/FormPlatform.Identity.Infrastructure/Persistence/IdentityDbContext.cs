@@ -13,6 +13,14 @@ public sealed class IdentityDbContext(DbContextOptions<IdentityDbContext> option
 		}
 	}
 
+	public DbSet<ExternalPlatformIdentityRecord> ExternalPlatformIdentities
+	{
+		get
+		{
+			return Set<ExternalPlatformIdentityRecord>();
+		}
+	}
+
 	public DbSet<PlatformCredentialRecord> Credentials
 	{
 		get

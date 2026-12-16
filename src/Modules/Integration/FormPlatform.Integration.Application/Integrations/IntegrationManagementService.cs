@@ -508,6 +508,10 @@ public sealed class IntegrationManagementService(
 			IntegrationPermission.FormRuntimeAccess => IntegrationPermissionCodes.FormRuntimeAccess,
 			IntegrationPermission.SubmissionCreate => IntegrationPermissionCodes.SubmissionCreate,
 			IntegrationPermission.SubmissionRead => IntegrationPermissionCodes.SubmissionRead,
+			IntegrationPermission.TenantFormManagement => IntegrationPermissionCodes.TenantFormManagement,
+			IntegrationPermission.PlatformFormManagement => IntegrationPermissionCodes.PlatformFormManagement,
+			IntegrationPermission.PlatformAdminProvisioning => IntegrationPermissionCodes.PlatformAdminProvisioning,
+			IntegrationPermission.TenantAdminProvisioning => IntegrationPermissionCodes.TenantAdminProvisioning,
 			_ => string.Empty
 		};
 	}
@@ -520,6 +524,10 @@ public sealed class IntegrationManagementService(
 			IntegrationPermissionCodes.FormRuntimeAccess => IntegrationPermission.FormRuntimeAccess,
 			IntegrationPermissionCodes.SubmissionCreate => IntegrationPermission.SubmissionCreate,
 			IntegrationPermissionCodes.SubmissionRead => IntegrationPermission.SubmissionRead,
+			IntegrationPermissionCodes.TenantFormManagement => IntegrationPermission.TenantFormManagement,
+			IntegrationPermissionCodes.PlatformFormManagement => IntegrationPermission.PlatformFormManagement,
+			IntegrationPermissionCodes.PlatformAdminProvisioning => IntegrationPermission.PlatformAdminProvisioning,
+			IntegrationPermissionCodes.TenantAdminProvisioning => IntegrationPermission.TenantAdminProvisioning,
 			_ => (IntegrationPermission)0
 		};
 

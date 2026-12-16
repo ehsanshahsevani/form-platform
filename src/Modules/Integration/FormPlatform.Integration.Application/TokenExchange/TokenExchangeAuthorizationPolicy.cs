@@ -152,6 +152,10 @@ public sealed class TokenExchangeAuthorizationPolicy : ITokenExchangeAuthorizati
 			IntegrationPermission.FormRuntimeAccess => IntegrationPermissionCodes.FormRuntimeAccess,
 			IntegrationPermission.SubmissionCreate => IntegrationPermissionCodes.SubmissionCreate,
 			IntegrationPermission.SubmissionRead => IntegrationPermissionCodes.SubmissionRead,
+			IntegrationPermission.TenantFormManagement => IntegrationPermissionCodes.TenantFormManagement,
+			IntegrationPermission.PlatformFormManagement => IntegrationPermissionCodes.PlatformFormManagement,
+			IntegrationPermission.PlatformAdminProvisioning => IntegrationPermissionCodes.PlatformAdminProvisioning,
+			IntegrationPermission.TenantAdminProvisioning => IntegrationPermissionCodes.TenantAdminProvisioning,
 			_ => string.Empty
 		};
 	}

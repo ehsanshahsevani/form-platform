@@ -143,4 +143,13 @@ public sealed class TenantMembership : Entity<Guid>
 
 		Role = role;
 	}
+
+	public void EnsureTenantAdministrator()
+	{
+		ChangeRole(MembershipRole.TenantAdmin);
+		if (Status == MembershipStatus.Suspended)
+		{
+			Reactivate();
+		}
+	}
 }

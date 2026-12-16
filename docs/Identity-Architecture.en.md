@@ -1,23 +1,46 @@
-# Internal Platform Identity
+# FormPlatform Identity Architecture
 
-## Responsibility
+## Responsibility and identity types
 
-Identity authenticates and manages people who access the FormPlatform management environment. It does not represent end users or respondents of connected applications. External application identity, integration credentials, trusted external tokens, and external subject mapping belong to a future Integration boundary.
+Identity manages FormPlatform management accounts, sessions, and token lifecycle. The system keeps three identities separate:
 
-Identity owns the Platform User, credential state, platform account lifecycle, authentication sessions, and token lifecycle contracts. It does not own tenant membership and has no dependency on TenantManagement, Forms, Runtime, Submission, or Integration.
+1. A `PlatformUser` is an internal FormPlatform management account.
+2. A Labrator administrator is identified by an external JWT. After validation, the exact `(issuer, sub)` pair is linked to a local `PlatformUser` so FormPlatform can check its management roles.
+3. A Runtime form respondent is identified externally by `(IntegrationId, ExternalSubjectId)` and does not need a `PlatformUser` to submit a response.
 
-## Platform User
+The Integration Client identity also binds a request to a registered Integration, Tenant, and permission set. External JWT validation and issuer/key trust belong to the Integration boundary; Identity does not store Integration keys or credentials.
 
-`PlatformUser` contains an Iranian mobile number and email, credential state, account status, email verification time, and creation/update timestamps. The mobile number is the account username and login identifier, modeled by `PlatformPhoneNumber`; its stored canonical form is ten ASCII digits without a trunk or country prefix, such as `9172033053`. Email is contact information and is not a login identifier. `PlatformEmailAddress` is also a domain value object. Password hashes are absent from Domain; credential verification and hashing belong to a future Infrastructure adapter. No personal profile data is modeled.
+## PlatformUser and roles
 
-Platform account status is independent of membership status. Disabling a Platform User does not change the user's Tenant memberships. Membership changes do not activate or disable a Platform User.
+`PlatformUser` contains an Iranian mobile number, normalized email, credential and account status, email verification time, and creation/update timestamps. The mobile number is the login identifier and is normalized to ten ASCII digits without a trunk or country prefix, for example `9172033053`. Email is not a login identifier. The current model does not contain personal profile data.
 
-## Authorization and authentication contracts
+Account status is independent of Tenant membership. `PlatformAdmin` is a platform-level role; `TenantAdmin` and `TenantMember` are Tenant membership roles. Identity does not own Tenant membership. TenantManagement stores membership and role records and management endpoint filters check them.
 
-`PlatformAdmin` is a platform role, separate from `TenantRole` (`TenantAdmin`, `TenantMember`). Identity Contracts expose provider-independent role reading, selection-ticket validation, and management-token issuance interfaces. TenantManagement Application may consume these contracts after it validates the requested scope. Identity never queries membership itself.
+## Internal sign-in and management tokens
 
-The application contract describes mobile-number-and-password login, refresh, and logout. Public registration remains disabled. Users are provisioned through a secure bootstrap or authorized administrative workflow; tenant membership is granted separately by an authorized TenantManagement workflow.
+The internal API supports mobile/password and OTP sign-in, password recovery, refresh, logout, password change, and current-user lookup. After sign-in validation, scope selection uses a short-lived ticket so the user can select a Tenant or Platform scope. FormPlatform then issues a management token with `token_purpose=management`. Public registration is disabled.
 
-## Implementation boundary
+Do not confuse this internal token with a Labrator JWT: issuer, audience, signing key, purpose, and issuance flow differ. See [Authentication Flow](Authentication-Flow.en.md) and [Token Contract](Token-Contract.en.md) for the internal endpoints and token claims.
 
-The projects contain only Domain, Application, and Contracts. No ASP.NET Core Identity integration, authentication endpoint, password hashing, database persistence, EF Core, migration, JWT issuance/validation, OIDC provider, or external respondent model is implemented. Future OIDC is for management Platform Users only and must not become a prerequisite for external form respondents.
+## External Labrator administrators and local provisioning
+
+The Labrator frontend sends the same Labrator-issued Bearer token with `X-Integration-Id` and `X-Integration-Audience`. FormPlatform validates the signature, issuer, audience, algorithm, token lifetime, `kid`, token purpose, subject, and scopes using the Integration's Direct Trust configuration. A required permission must exist both in the signed token scope and the Integration permissions.
+
+Two provisioning endpoints link the external account to a local `PlatformUser`:
+
+- `/api/v1/provisioning/platform-admin` ensures the identity link and local `PlatformAdmin` role.
+- `/api/v1/provisioning/tenant-admin` ensures the identity link, Tenant matching `lab_id`, and active `TenantAdmin` membership.
+
+The external link is stored by `(issuer, sub)`. If a local user with the token's mobile number is found, FormPlatform links that account; otherwise it creates a passwordless account. If email is absent, the required local email value uses a reserved `@labrator.invalid` address. This flow does not issue a FormPlatform password or management token.
+
+Provisioning scopes and Forms management scopes are distinct: `identity.platform_admin.provision` or `identity.tenant_admin.provision` for provisioning, and `form.platform.manage` or `form.tenant.manage` for Forms operations. A Tenant administrator must carry `lab_id` as a GUID matching the Tenant bound to the Integration.
+
+For later Forms management requests, Direct Trust resolves `(issuer, sub)` to the local PlatformUser. The endpoint filter checks the `PlatformAdmin` role or active `TenantAdmin` membership. Runtime requests keep the external subject and derive the Tenant from the Integration; Runtime respondents do not receive local accounts.
+
+## Persistence and module boundaries
+
+`ExternalPlatformIdentities` links issuer and subject to a PlatformUser and enforces uniqueness for the pair. Its migration is `AddExternalPlatformIdentities`. Identity and Tenant data use separate persistence contexts; retrying a provisioning request completes remaining work if a failure occurred between those steps.
+
+External management identity linking is an Identity contract, while external token validation and Integration permissions belong to Integration and membership belongs to TenantManagement. Direct Trust is used for Runtime and the defined Forms management and provisioning endpoints; it is separate from FormPlatform's internal Token Exchange flow.
+
+Current role checks use local FormPlatform records. OpenFGA is not used in this flow yet. See [External Identity Integration and Administrator Provisioning](External-Identity-Provisioning.en.md) for claims, request order, and deployment prerequisites.

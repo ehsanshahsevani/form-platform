@@ -14,7 +14,7 @@
 
 Integration برای احراز هویت backend از Credential صادرشدهٔ خودش استفاده می‌کند. Client Secret محرمانه است و نباید در برنامهٔ مرورگری نگهداری شود. مقدار Credential تازه فقط یک‌بار به مدیر مجاز نشان داده می‌شود و فقط hash آن در ذخیره‌سازی باقی می‌ماند.
 
-احراز هویت Client پیش از Token Exchange انجام می‌شود و Integration ثبت‌شده و مجوزهایش را مشخص می‌کند. Direct Trust جریان Runtime جداگانه‌ای است: هدر `X-Integration-Id` تنظیم Integration را انتخاب می‌کند، اما access token خارجی امضاشده باید مستقل از Header با همان تنظیم معتبر باشد. `TenantId` همیشه از رکورد Integration خوانده می‌شود. Endpoint تبادل توکن درخواست `application/x-www-form-urlencoded` می‌گیرد و پاسخ JSON می‌دهد. قراردادهای پروتکل به ASP.NET Core وابسته نیستند.
+احراز هویت Client پیش از Token Exchange انجام می‌شود و Integration ثبت‌شده و مجوزهایش را مشخص می‌کند. Direct Trust برای Runtime، provisioning مدیران و مدیریت Forms منتخب جریان مستقلی است: هدر `X-Integration-Id` تنظیم Integration را انتخاب می‌کند، اما access token خارجی امضاشده باید مستقل از Header با همان تنظیم معتبر باشد. Tenant مربوط به Integration از رکورد آن خوانده می‌شود و برای Tenant provisioning باید با claim امضاشدهٔ `lab_id` هم برابر باشد. Endpoint تبادل توکن درخواست `application/x-www-form-urlencoded` می‌گیرد و پاسخ JSON می‌دهد. قراردادهای پروتکل به ASP.NET Core وابسته نیستند.
 
 Endpoint فعلی Token Exchange، Client را با HTTP Basic احراز می‌کند. `private_key_jwt` و Client Secret Post در قرارداد پیاده‌سازی‌شده نیستند. اعتبارسنجی توکن پاسخ‌دهندهٔ خارجی جداگانه انجام می‌شود و بر issuer، audience، الگوریتم مجاز و کلید RSA ثابت یا Metadata/JWKS ثبت‌شدهٔ همان Integration تکیه دارد.
 
@@ -63,7 +63,7 @@ sequenceDiagram
 
 ## Direct Trust
 
-Direct Trust مسیر اختیاری و جداگانه است. فقط وقتی مدیر آن را برای Integration فعال کند قابل استفاده است. اپلیکیشن tokenی می‌فرستد که از ابتدا برای API مشخص FormPlatform صادر شده است. issuer، audience و کلید امضا باید در تنظیم ثبت‌شدهٔ همان Integration باشند. امضای معتبر به‌تنهایی کافی نیست و این روش مجوز Integration و Tenant را دور نمی‌زند.
+Direct Trust مسیر اختیاری و جداگانه است. فقط وقتی برای Integration فعال باشد قابل استفاده است. اپلیکیشن tokenی می‌فرستد که Labrator برای APIهای FormPlatform صادر کرده است. issuer، audience و کلید امضا باید در تنظیم ثبت‌شدهٔ همان Integration باشند. علاوه بر Runtime، endpointهای provisioning مدیر و APIهای مدیریت فرم Tenant و Platform نیز از این مسیر استفاده می‌کنند؛ برای مدیریت فرم، هویت خارجی باید قبلاً به PlatformUser محلی پیوند خورده باشد. امضای معتبر به‌تنهایی کافی نیست و این روش مجوز Integration، Tenant یا نقش محلی را دور نمی‌زند.
 
 ```mermaid
 sequenceDiagram
@@ -78,7 +78,7 @@ sequenceDiagram
     Policy-->>App: دسترسی محدود یا رد درخواست
 ```
 
-توکن بیرونی با token فدرالِ صادرشده توسط FormPlatform یکی نیست. Direct Trust فقط JWT access token مطابق RFC 9068 را می‌پذیرد که با کلید ثبت‌شده برای Integration انتخاب‌شده امضا شده باشد و Issuer فعال، audience تنظیم‌شده، token purpose پاسخ‌دهنده، زمان معتبر، `sub`، `jti`، `client_id` و scope لازم برای route Runtime را داشته باشد. `X-Integration-Id` و `X-Integration-Audience` فقط تنظیم کاندید را انتخاب می‌کنند و به‌تنهایی مجوز ایجاد نمی‌کنند. API وضعیت Integration، Tenant، Issuer و Permission جاری را دوباره بررسی می‌کند. کد Build شده، اما هنوز با HTTP واقعی و SQL Server تست نشده است.
+توکن بیرونی با token فدرالِ صادرشده توسط FormPlatform یکی نیست. Direct Trust JWT access token را با کلید ثبت‌شده برای Integration انتخاب‌شده اعتبارسنجی می‌کند و Issuer فعال، audience تنظیم‌شده، token purpose پاسخ‌دهنده، زمان معتبر، `sub`، `jti`، `client_id` و scope لازم route را می‌خواهد. `X-Integration-Id` و `X-Integration-Audience` فقط تنظیم کاندید را انتخاب می‌کنند و به‌تنهایی مجوز ایجاد نمی‌کنند. برای provisioning و مدیریت فرم، علاوه بر scope و permission Integration، claimهای هویتی و پیوند/نقش محلی مربوط هم بررسی می‌شوند. Tenant در Runtime از Integration می‌آید؛ در provisioning مدیر Tenant، `lab_id` باید با Tenant همان Integration برابر باشد. پیاده‌سازی build شده است؛ migration روی دیتابیس و درخواست‌های HTTP واقعی در این مستند تأیید نشده‌اند.
 
 ## Provider مورداعتماد و کلیدها
 

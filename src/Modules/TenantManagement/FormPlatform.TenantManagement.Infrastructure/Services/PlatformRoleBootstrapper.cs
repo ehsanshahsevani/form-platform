@@ -21,6 +21,7 @@ internal sealed class PlatformRoleBootstrapper(TenantManagementDbContext db) : I
 			.Where(item => item.PlatformUserId == platformUserId)
 			.Where(item => item.Role == (int)role)
 			.AnyAsync(cancellationToken);
+
 		if (exists == true)
 		{
 			return;

@@ -42,7 +42,10 @@ public sealed record ValidatedExternalTokenEvidence(
 	IntegrationAuthenticationMethod AuthenticationMethod,
 	string? TokenType = null,
 	string? ClientIdentifier = null,
-	string? TokenId = null);
+	string? TokenId = null,
+	Guid? ExternalTenantId = null,
+	string? PhoneNumber = null,
+	string? Email = null);
 
 [JsonConverter(typeof(JsonStringEnumConverter<ExternalAssertionValidationStatus>))]
 public enum ExternalAssertionValidationStatus
@@ -82,7 +85,8 @@ public enum IntegrationAuthenticationMethod
 
 public sealed record ExternalIdentityResolutionResult(
 	ExternalAssertionValidationStatus Status,
-	IIntegrationRuntimeContext? Context);
+	IIntegrationRuntimeContext? Context,
+	ValidatedExternalTokenEvidence? Evidence = null);
 
 public interface IDirectTrustTokenValidator
 {

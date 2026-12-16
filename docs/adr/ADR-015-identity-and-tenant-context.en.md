@@ -19,3 +19,7 @@ The management application needs internal user authentication and tenant-scoped 
 ## Consequences
 
 The dependency direction is acyclic and Identity remains provider-independent. Platform Users can exist without Tenant membership. Connected application respondents remain independent of FormPlatform login. Token lifetimes and storage policy are configurable implementation decisions, not Domain constants.
+
+## Current implementation status
+
+This ADR's respondent boundary remains valid: Runtime respondents do not become PlatformUsers. In the later implementation, an external Labrator administrator is linked to a PlatformUser so FormPlatform can apply local management roles; Identity stores the `(issuer, sub)` pair. This creates a local management account without changing Runtime respondent identity. JWT validation and Integration permissions remain in Integration, membership remains in TenantManagement, and Forms endpoint filters continue to check local roles. See [External Identity Integration](../External-Identity-Provisioning.en.md) for details.

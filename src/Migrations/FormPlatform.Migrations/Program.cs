@@ -8,9 +8,13 @@ public static class Program
 	public static void Main()
 	{
 		var connectionString = ConnectionStringResolver.Resolve();
-		using var serviceProvider = DatabaseMigrator.CreateServiceProvider(
-			connectionString);
+		PostgreSqlDatabaseBootstrapper.EnsureCreated(connectionString);
+
+		using var serviceProvider =
+			DatabaseMigrator.CreateServiceProvider(connectionString);
+
 		using var scope = serviceProvider.CreateScope();
+
 		var runner = scope.ServiceProvider.GetRequiredService<IMigrationRunner>();
 
 		runner.MigrateUp();

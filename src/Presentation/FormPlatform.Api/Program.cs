@@ -72,6 +72,7 @@ app.UseSwaggerUI();
 app.MapGet("/health", HealthEndpoint.GetHealth);
 app.MapFormsEndpoints(app.Environment);
 app.MapIdentityEndpoints();
+app.MapExternalAdministratorProvisioningEndpoints();
 app.MapTenantAccessEndpoints();
 app.MapTenantManagementEndpoints(app.Environment);
 app.MapTokenExchangeEndpoints();

@@ -47,6 +47,12 @@ public sealed class IntegrationExternalIdentityPolicy
 			return Reject(ExternalAssertionValidationStatus.IntegrationMismatch);
 		}
 
+		if (evidence.ExternalTenantId.HasValue == true
+			&& evidence.ExternalTenantId.Value != integration.TenantId)
+		{
+			return Reject(ExternalAssertionValidationStatus.IntegrationMismatch);
+		}
+
 		if (evidence.AuthenticationMethod == IntegrationAuthenticationMethod.ClientCredentials)
 		{
 			return Reject(ExternalAssertionValidationStatus.ClientCredentialsCannotAuthenticateRespondent);
@@ -167,7 +173,8 @@ public sealed class IntegrationExternalIdentityPolicy
 
 		return new ExternalIdentityResolutionResult(
 			ExternalAssertionValidationStatus.Valid,
-			context);
+			context,
+			evidence);
 	}
 
 	private static ExternalIdentityResolutionResult Reject(ExternalAssertionValidationStatus status)
@@ -185,6 +192,10 @@ public sealed class IntegrationExternalIdentityPolicy
 			IntegrationPermissionCodes.FormRuntimeAccess => IntegrationPermission.FormRuntimeAccess,
 			IntegrationPermissionCodes.SubmissionCreate => IntegrationPermission.SubmissionCreate,
 			IntegrationPermissionCodes.SubmissionRead => IntegrationPermission.SubmissionRead,
+			IntegrationPermissionCodes.TenantFormManagement => IntegrationPermission.TenantFormManagement,
+			IntegrationPermissionCodes.PlatformFormManagement => IntegrationPermission.PlatformFormManagement,
+			IntegrationPermissionCodes.PlatformAdminProvisioning => IntegrationPermission.PlatformAdminProvisioning,
+			IntegrationPermissionCodes.TenantAdminProvisioning => IntegrationPermission.TenantAdminProvisioning,
 			_ => (IntegrationPermission)0
 		};
 

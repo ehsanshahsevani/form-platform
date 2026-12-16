@@ -2,17 +2,17 @@
 
 Unified [FluentMigrator](https://fluentmigrator.github.io/getting-started/) console runner for all modules (`Identity`, `Forms`, `TenantManagement`, `Integration`) against the PostgreSQL database. Migrations live in this project, organized by module namespace, and use the FluentMigrator schema builder only.
 
-EF Core is used at runtime; FluentMigrator owns schema changes. Do not use `dotnet ef` for schema changes or place SQL statements and predicates in .NET code.
+FluentMigrator owns application schema changes. A dedicated empty EF Core context uses the PostgreSQL provider only to create the database when it is missing; it defines no entities and does not create application tables. Do not use `dotnet ef` for schema changes or place SQL statements and predicates in .NET code.
 
 ## Running migrations
 
-The target PostgreSQL database must already exist. In Docker Compose, PostgreSQL initializes it using `POSTGRES_DB` before the migration service starts. For a local database, create it with PostgreSQL administration tooling before running:
+Before running FluentMigrator, the runner creates the target database through the Npgsql EF Core provider if it does not exist. The role in the Forms connection string needs PostgreSQL `CREATEDB` permission. No PostgreSQL client executable is required.
 
 ```bash
 dotnet run --project src/Migrations/FormPlatform.Migrations
 ```
 
-The runner does not create databases. Its connection account needs permission to apply schema changes in the configured database.
+After database creation, FluentMigrator applies all module migrations. The same Forms connection account needs permission to apply schema changes in the target database. Docker Compose also initializes the database through `POSTGRES_DB`; the runner safely handles that existing database.
 
 ### Connection string resolution
 
@@ -24,6 +24,8 @@ Resolved in this order:
 4. `ConnectionStrings.Forms` in `src/Presentation/FormPlatform.Api/appsettings.json` for local development.
 
 Empty values fall through to the next source.
+
+The resolved Forms connection string is used both to create the database and to run migrations. Configure its PostgreSQL role with `CREATEDB` permission when the database may not exist yet.
 
 ## Adding a migration
 

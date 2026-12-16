@@ -15,7 +15,7 @@ This starts PostgreSQL, applies all FluentMigrator migrations to the initialized
 
 ## Run the API locally
 
-Set `ConnectionStrings:Forms` to a reachable PostgreSQL database, apply migrations, and start the host:
+Set `ConnectionStrings:Forms` to a reachable PostgreSQL server, apply migrations, and start the host. The migration runner creates the configured database if needed through the Npgsql provider, then applies the schema. The connection role needs PostgreSQL `CREATEDB` permission:
 
 ```sh
 dotnet run --project src/Migrations/FormPlatform.Migrations

@@ -119,6 +119,10 @@ public sealed class IntegrationRegistrationService(
 				IntegrationPermissionCodes.FormRuntimeAccess => IntegrationPermission.FormRuntimeAccess,
 				IntegrationPermissionCodes.SubmissionCreate => IntegrationPermission.SubmissionCreate,
 				IntegrationPermissionCodes.SubmissionRead => IntegrationPermission.SubmissionRead,
+				IntegrationPermissionCodes.TenantFormManagement => IntegrationPermission.TenantFormManagement,
+				IntegrationPermissionCodes.PlatformFormManagement => IntegrationPermission.PlatformFormManagement,
+				IntegrationPermissionCodes.PlatformAdminProvisioning => IntegrationPermission.PlatformAdminProvisioning,
+				IntegrationPermissionCodes.TenantAdminProvisioning => IntegrationPermission.TenantAdminProvisioning,
 				_ => (IntegrationPermission?)null
 			};
 			if (permission.HasValue == false)
@@ -189,6 +193,10 @@ public sealed class IntegrationRegistrationService(
 			IntegrationPermission.FormRuntimeAccess => IntegrationPermissionCodes.FormRuntimeAccess,
 			IntegrationPermission.SubmissionCreate => IntegrationPermissionCodes.SubmissionCreate,
 			IntegrationPermission.SubmissionRead => IntegrationPermissionCodes.SubmissionRead,
+			IntegrationPermission.TenantFormManagement => IntegrationPermissionCodes.TenantFormManagement,
+			IntegrationPermission.PlatformFormManagement => IntegrationPermissionCodes.PlatformFormManagement,
+			IntegrationPermission.PlatformAdminProvisioning => IntegrationPermissionCodes.PlatformAdminProvisioning,
+			IntegrationPermission.TenantAdminProvisioning => IntegrationPermissionCodes.TenantAdminProvisioning,
 			_ => throw new ArgumentOutOfRangeException(nameof(permission))
 		};
 	}

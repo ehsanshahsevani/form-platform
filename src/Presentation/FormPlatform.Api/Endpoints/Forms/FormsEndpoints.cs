@@ -20,7 +20,7 @@ internal static class FormsEndpoints
 
 		if (environment.IsDevelopment() == false)
 		{
-			forms.RequireAuthorization("management");
+			forms.RequireAuthorization("management-or-external");
 		}
 
 		forms.MapPost("", CreateFormAsync);
@@ -38,7 +38,7 @@ internal static class FormsEndpoints
 		platformForms.AddEndpointFilter(PlatformAdminEndpointFilter.InvokeAsync);
 		if (environment.IsDevelopment() == false)
 		{
-			platformForms.RequireAuthorization("management");
+			platformForms.RequireAuthorization("management-or-external");
 		}
 
 		platformForms.MapPost("", CreatePlatformFormAsync);

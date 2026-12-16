@@ -42,6 +42,10 @@ public static class IntegrationPermissionCodes
 	public const string FormRuntimeAccess = "form.runtime.access";
 	public const string SubmissionCreate = "submission.create";
 	public const string SubmissionRead = "submission.read";
+	public const string TenantFormManagement = "form.tenant.manage";
+	public const string PlatformFormManagement = "form.platform.manage";
+	public const string PlatformAdminProvisioning = "identity.platform_admin.provision";
+	public const string TenantAdminProvisioning = "identity.tenant_admin.provision";
 }
 
 public static class IntegrationErrorCodes

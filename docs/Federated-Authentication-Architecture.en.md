@@ -14,7 +14,7 @@ The system keeps three identities separate:
 
 An Integration uses its issued client credential for backend authentication. A Client Secret is confidential and must never be held by a browser application. A newly issued credential is shown once to an authorized operator; persistence stores only its hash.
 
-Client authentication occurs before Token Exchange and identifies the registered Integration and its permissions. Direct Trust is a separate Runtime flow: the `X-Integration-Id` header selects the Integration configuration, while the external signed access token must independently satisfy that configuration. `TenantId` is always read from the Integration record. The Token Exchange endpoint accepts `application/x-www-form-urlencoded` and returns a JSON token response. Protocol contracts do not depend on ASP.NET Core.
+Client authentication occurs before Token Exchange and identifies the registered Integration and its permissions. Direct Trust is a separate flow for Runtime, administrator provisioning, and selected Forms management APIs: `X-Integration-Id` selects the Integration configuration, while the external signed access token must independently satisfy that configuration. The Integration Tenant is read from its record and, for Tenant provisioning, must also match the signed `lab_id` claim. The Token Exchange endpoint accepts `application/x-www-form-urlencoded` and returns a JSON token response. Protocol contracts do not depend on ASP.NET Core.
 
 The current Token Exchange endpoint authenticates clients with HTTP Basic. `private_key_jwt` and Client Secret Post are not part of the implemented contract. External subject tokens are validated separately against the Integration's registered issuer, audience, algorithm allowlist, and static or Metadata/JWKS RSA public keys.
 
@@ -63,7 +63,7 @@ The request must use a supported `subject_token_type`. If `requested_token_type`
 
 ## Direct Trust
 
-Direct Trust is an optional, separate path. It is available only when an administrator explicitly enables it for an Integration. The application submits a token issued specifically for a FormPlatform API. Its issuer, audience, and signing key must match trust configuration registered for that Integration. A valid signature alone is insufficient, and this path cannot bypass Integration permission or Tenant checks.
+Direct Trust is an optional, separate path. It is available when enabled for an Integration. The application submits a Labrator-issued token for FormPlatform APIs. Its issuer, audience, and signing key must match trust configuration registered for that Integration. In addition to Runtime, the administrator provisioning endpoints and Tenant/Platform Forms management APIs use this path; Forms management also requires a prior external-to-local PlatformUser link. A valid signature alone is insufficient, and this path cannot bypass Integration, Tenant, or local role checks.
 
 ```mermaid
 sequenceDiagram
@@ -78,7 +78,7 @@ sequenceDiagram
     Policy-->>App: Allow limited access or reject
 ```
 
-An external token is not the same as a federated token issued by FormPlatform. Direct Trust accepts only an RFC 9068 JWT access token signed by a key registered to the selected Integration, with an active trusted Issuer, configured audience, respondent token purpose, valid lifetime, `sub`, `jti`, and `client_id`, and the permission required by the Runtime route. `X-Integration-Id` and `X-Integration-Audience` select the candidate configuration; neither header grants access by itself. The API rechecks the Integration, Tenant, Issuer, and current permissions before resolving the Tenant context. This path has compiled but has not yet been verified through live HTTP and SQL Server tests.
+An external token is not the same as a federated token issued by FormPlatform. Direct Trust validates the JWT access token under the selected Integration's registered key and requires an active trusted Issuer, configured audience, respondent token purpose, valid lifetime, `sub`, `jti`, `client_id`, and the scope required by the route. `X-Integration-Id` and `X-Integration-Audience` select the candidate configuration; neither header grants access by itself. Provisioning and Forms management also check identity claims and the required local identity link/role. Runtime resolves its Tenant from the Integration; Tenant administrator provisioning requires `lab_id` to match that Integration's Tenant. The implementation builds; the migration and live HTTP requests have not been verified in this document.
 
 ## Trusted provider and keys
 
