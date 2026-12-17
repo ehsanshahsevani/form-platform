@@ -1,4 +1,4 @@
-namespace FormPlatform.Integration.UnitTests;
+namespace FormPlatform.Modules.Integration.UnitTests;
 
 internal sealed class StubHttpMessageHandler(
 	Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> sendAsync)

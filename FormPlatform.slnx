@@ -38,8 +38,11 @@
   <Folder Name="/tests/">
     <Project Path="tests/FormPlatform.Api.IntegrationTests/FormPlatform.Api.IntegrationTests.csproj" />
     <Project Path="tests/FormPlatform.Modules.Forms.UnitTests/FormPlatform.Modules.Forms.UnitTests.csproj" />
-    <Project Path="tests/FormPlatform.Identity.UnitTests/FormPlatform.Identity.UnitTests.csproj" />
-    <Project Path="tests/FormPlatform.Integration.UnitTests/FormPlatform.Integration.UnitTests.csproj" />
-    <Project Path="tests/FormPlatform.TenantManagement.UnitTests/FormPlatform.TenantManagement.UnitTests.csproj" />
+    <Project Path="tests/FormPlatform.Modules.Forms.IntegrationTests/FormPlatform.Modules.Forms.IntegrationTests.csproj" />
+    <Project Path="tests/FormPlatform.Modules.Identity.UnitTests/FormPlatform.Modules.Identity.UnitTests.csproj" />
+    <Project Path="tests/FormPlatform.Modules.Identity.IntegrationTests/FormPlatform.Modules.Identity.IntegrationTests.csproj" />
+    <Project Path="tests/FormPlatform.Modules.Integration.UnitTests/FormPlatform.Modules.Integration.UnitTests.csproj" />
+    <Project Path="tests/FormPlatform.Modules.TenantManagement.UnitTests/FormPlatform.Modules.TenantManagement.UnitTests.csproj" />
+    <Project Path="tests/FormPlatform.Modules.TenantManagement.IntegrationTests/FormPlatform.Modules.TenantManagement.IntegrationTests.csproj" />
   </Folder>
 </Solution>

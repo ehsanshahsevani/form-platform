@@ -6,7 +6,7 @@ using FormPlatform.Identity.Contracts.Common;
 using FormPlatform.Identity.Domain.Users;
 using Xunit;
 
-namespace FormPlatform.Identity.UnitTests;
+namespace FormPlatform.Modules.Identity.UnitTests;
 
 public sealed class AuthenticationServiceTests
 {

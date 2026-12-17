@@ -10,7 +10,7 @@ using Xunit;
 
 using IntegrationAggregate = FormPlatform.Integration.Domain.Integrations.Integration;
 
-namespace FormPlatform.Integration.UnitTests;
+namespace FormPlatform.Modules.Integration.UnitTests;
 
 public sealed class TokenExchangeServiceTests
 {

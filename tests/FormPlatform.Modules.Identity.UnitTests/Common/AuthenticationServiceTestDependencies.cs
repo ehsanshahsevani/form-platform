@@ -10,7 +10,7 @@ using FormPlatform.Identity.Contracts.Users;
 using FormPlatform.Identity.Domain.Sessions;
 using FormPlatform.Identity.Domain.Users;
 
-namespace FormPlatform.Identity.UnitTests;
+namespace FormPlatform.Modules.Identity.UnitTests;
 
 internal sealed class AuthenticationServiceTestDependencies :
 	IPlatformUserStore,

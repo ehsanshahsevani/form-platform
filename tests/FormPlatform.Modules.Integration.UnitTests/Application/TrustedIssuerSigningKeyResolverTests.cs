@@ -6,7 +6,7 @@ using FormPlatform.Integration.Infrastructure.Services;
 using Microsoft.IdentityModel.Tokens;
 using Xunit;
 
-namespace FormPlatform.Integration.UnitTests;
+namespace FormPlatform.Modules.Integration.UnitTests;
 
 public sealed class TrustedIssuerSigningKeyResolverTests
 {

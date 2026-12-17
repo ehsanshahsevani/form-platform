@@ -5,7 +5,7 @@ using FormPlatform.Migrations;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
-namespace FormPlatform.Identity.UnitTests;
+namespace FormPlatform.Modules.Identity.IntegrationTests;
 
 [CollectionDefinition("PostgreSQL integration", DisableParallelization = true)]
 public sealed class PostgreSqlIntegrationCollection

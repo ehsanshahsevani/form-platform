@@ -12,7 +12,7 @@ using FormPlatform.Identity.Infrastructure.Services;
 using Microsoft.IdentityModel.Tokens;
 using Xunit;
 
-namespace FormPlatform.Identity.UnitTests;
+namespace FormPlatform.Modules.Identity.UnitTests;
 
 public sealed class IdentityTests
 {

@@ -6,7 +6,7 @@ using FormPlatform.TenantManagement.Domain.Memberships;
 using FormPlatform.TenantManagement.Domain.Tenants;
 using Xunit;
 
-namespace FormPlatform.TenantManagement.UnitTests;
+namespace FormPlatform.Modules.TenantManagement.UnitTests;
 
 public sealed class TenantManagementTests
 {
