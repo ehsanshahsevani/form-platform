@@ -1,5 +1,4 @@
 using FormPlatform.Application.Abstractions;
-using FormPlatform.Modules.Forms.Domain.Schema;
 using System.Text.Json;
 
 namespace FormPlatform.Modules.Forms.Application.Fields;
@@ -11,23 +10,6 @@ public sealed record FieldConfigurationProperty(
 	JsonElement? DefaultValue = null);
 
 public sealed record FieldTypeConfigurationError(string Code, string Path, string Message);
-
-public interface IFieldTypeDefinition
-{
-	string Code { get; }
-	int ConfigVersion { get; }
-	FieldDataType DataType { get; }
-	IReadOnlyList<FieldConfigurationProperty> ConfigurationProperties { get; }
-	JsonElement DefaultConfiguration { get; }
-	IReadOnlyList<FieldTypeConfigurationError> ValidateConfiguration(JsonElement configuration);
-	IReadOnlyList<FieldTypeValueError> ValidateValue(bool isPresent, JsonElement value, JsonElement configuration);
-}
-
-public interface IFieldTypeRegistry
-{
-	bool TryGet(string fieldType, out IFieldTypeDefinition? definition);
-	IReadOnlyCollection<IFieldTypeDefinition> GetAll();
-}
 
 public sealed class FieldTypeRegistry : IFieldTypeRegistry
 {

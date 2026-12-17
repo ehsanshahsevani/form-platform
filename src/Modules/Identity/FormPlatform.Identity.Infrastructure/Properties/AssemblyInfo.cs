@@ -1,3 +1,4 @@
 using System.Runtime.CompilerServices;
 
-[assembly: InternalsVisibleTo("FormPlatform.Identity.UnitTests")]
+[assembly: InternalsVisibleTo("FormPlatform.Modules.Identity.UnitTests")]
+[assembly: InternalsVisibleTo("FormPlatform.Modules.Identity.IntegrationTests")]
