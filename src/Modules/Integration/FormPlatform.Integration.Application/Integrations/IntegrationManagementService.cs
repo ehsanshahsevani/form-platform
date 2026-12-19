@@ -4,12 +4,14 @@ using FormPlatform.Integration.Contracts.Integrations;
 using FormPlatform.Integration.Domain.Integrations;
 using FormPlatform.Integration.Domain.Security;
 using IntegrationAggregate = FormPlatform.Integration.Domain.Integrations.Integration;
+using Microsoft.Extensions.Logging;
 
 namespace FormPlatform.Integration.Application.Integrations;
 
 public sealed class IntegrationManagementService(
 	IIntegrationRepository integrations,
-	IClock clock) : IIntegrationManagementService
+	IClock clock,
+	ILogger<IntegrationManagementService> logger) : IIntegrationManagementService
 {
 	public async Task<Result<IReadOnlyList<IntegrationResponse>>> ListAsync(
 		Guid tenantId,
@@ -61,6 +63,7 @@ public sealed class IntegrationManagementService(
 		}
 
 		await integrations.SaveChangesAsync(cancellationToken);
+		logger.LogInformation("Integration renamed {IntegrationId} for {TenantId}", integration.Id, tenantId);
 		return Result<IntegrationResponse>.Success(MapIntegration(integration));
 	}
 
@@ -103,6 +106,11 @@ public sealed class IntegrationManagementService(
 		}
 
 		await integrations.SaveChangesAsync(cancellationToken);
+		logger.LogInformation(
+			"Integration status changed to {IntegrationStatus} for {IntegrationId} and {TenantId}",
+			parsedStatus,
+			integration.Id,
+			tenantId);
 		return Result<IntegrationResponse>.Success(MapIntegration(integration));
 	}
 
@@ -151,6 +159,10 @@ public sealed class IntegrationManagementService(
 		}
 
 		await integrations.SaveChangesAsync(cancellationToken);
+		logger.LogInformation(
+			"Integration permissions replaced for {IntegrationId} and {TenantId}",
+			integration.Id,
+			tenantId);
 		return Result<IntegrationResponse>.Success(MapIntegration(integration));
 	}
 
@@ -221,6 +233,11 @@ public sealed class IntegrationManagementService(
 		}
 
 		await integrations.SaveChangesAsync(cancellationToken);
+		logger.LogInformation(
+			"Trusted issuer registered {TrustedProviderId} for {IntegrationId} and {TenantId}",
+			configuration.TrustedProviderId,
+			integration.Id,
+			tenantId);
 		return Result<TrustedIssuerConfigurationDto>.Success(Map(configuration));
 	}
 
@@ -253,6 +270,11 @@ public sealed class IntegrationManagementService(
 		}
 
 		await integrations.SaveChangesAsync(cancellationToken);
+		logger.LogInformation(
+			"Trusted issuer status changed to {IsActive} for {TrustedProviderId} and {IntegrationId}",
+			isActive,
+			trustedProviderId,
+			integration.Id);
 		return Result<TrustedIssuerConfigurationDto>.Success(Map(issuer));
 	}
 
@@ -311,6 +333,11 @@ public sealed class IntegrationManagementService(
 		}
 
 		await integrations.SaveChangesAsync(cancellationToken);
+		logger.LogInformation(
+			"Trusted issuer configuration updated {TrustedProviderId} for {IntegrationId} and {TenantId}",
+			trustedProviderId,
+			integration.Id,
+			tenantId);
 		return Result<TrustedIssuerConfigurationDto>.Success(Map(issuer));
 	}
 
@@ -354,6 +381,11 @@ public sealed class IntegrationManagementService(
 		}
 
 		await integrations.SaveChangesAsync(cancellationToken);
+		logger.LogInformation(
+			"Trusted signing keys replaced {TrustedProviderId} for {IntegrationId} and {TenantId}",
+			trustedProviderId,
+			integration.Id,
+			tenantId);
 		return Result<TrustedIssuerConfigurationDto>.Success(Map(issuer));
 	}
 
@@ -432,6 +464,11 @@ public sealed class IntegrationManagementService(
 		}
 
 		await integrations.SaveChangesAsync(cancellationToken);
+		logger.LogInformation(
+			"Integration flow enabled state changed to {IsEnabled} for {IntegrationId} and {TenantId}",
+			isEnabled,
+			integration.Id,
+			tenantId);
 		return Result.Success();
 	}
 

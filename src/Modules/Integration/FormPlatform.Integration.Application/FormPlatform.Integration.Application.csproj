@@ -5,5 +5,6 @@
     <ProjectReference Include="../../TenantManagement/FormPlatform.TenantManagement.Contracts/FormPlatform.TenantManagement.Contracts.csproj" />
     <ProjectReference Include="../../../BuildingBlocks/FormPlatform.Application.Abstractions/FormPlatform.Application.Abstractions.csproj" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
   </ItemGroup>
 </Project>

@@ -4,6 +4,7 @@ using FormPlatform.TenantManagement.Application.Roles;
 using FormPlatform.TenantManagement.Contracts.Tenants;
 using FormPlatform.TenantManagement.Domain.Memberships;
 using FormPlatform.TenantManagement.Domain.Tenants;
+using Microsoft.Extensions.Logging;
 
 namespace FormPlatform.TenantManagement.Application.Tenants;
 
@@ -11,7 +12,8 @@ internal sealed class ExternalAdministratorProvisioningService(
 	ITenantAdministrationRepository tenants,
 	IExternalPlatformIdentityProvisioner externalIdentities,
 	IPlatformRoleBootstrapper roles,
-	IClock clock) : IExternalAdministratorProvisioningService
+	IClock clock,
+	ILogger<ExternalAdministratorProvisioningService> logger) : IExternalAdministratorProvisioningService
 {
 	public async Task<ExternalAdministratorProvisioningResponse> EnsurePlatformAdministratorAsync(
 		string issuer,
@@ -28,6 +30,9 @@ internal sealed class ExternalAdministratorProvisioningService(
 			cancellationToken);
 
 		await roles.EnsureRoleAsync(platformUserId, PlatformRole.PlatformAdmin, cancellationToken);
+		logger.LogInformation(
+			"Platform administrator provisioning completed for {PlatformUserId}",
+			platformUserId);
 
 		return new ExternalAdministratorProvisioningResponse(
 			platformUserId,
@@ -95,6 +100,10 @@ internal sealed class ExternalAdministratorProvisioningService(
 		}
 
 		await tenants.SaveChangesAsync(cancellationToken);
+		logger.LogInformation(
+			"Tenant administrator provisioning completed for {PlatformUserId} and {TenantId}",
+			platformUserId,
+			tenantId);
 
 		return new ExternalAdministratorProvisioningResponse(
 			platformUserId,

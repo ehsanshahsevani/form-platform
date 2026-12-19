@@ -5,6 +5,7 @@ using FormPlatform.Modules.Forms.Application.Schema;
 using FormPlatform.Modules.Forms.Contracts.Common;
 using FormPlatform.Modules.Forms.Contracts.Forms;
 using FormPlatform.Modules.Forms.Domain.Forms;
+using Microsoft.Extensions.Logging;
 
 namespace FormPlatform.Modules.Forms.Application.Forms;
 
@@ -12,7 +13,8 @@ public sealed class FormsService(
 	IFormsRepository repository,
 	ITenantContext tenant,
 	IClock clock,
-	IFormSchemaValidator schemaValidator) : IFormsService
+	IFormSchemaValidator schemaValidator,
+	ILogger<FormsService> logger) : IFormsService
 {
 	public async Task<Result<FormResponse>> CreateAsync(CreateFormRequest request, CancellationToken cancellationToken)
 	{
@@ -52,6 +54,10 @@ public sealed class FormsService(
 			return Result<FormResponse>.Failure(ConflictError());
 		}
 
+		logger.LogInformation(
+			"Tenant form created {FormId} for {TenantId}",
+			form.Id,
+			tenant.TenantId);
 		return Result<FormResponse>.Success(Map(form));
 	}
 
@@ -106,6 +112,11 @@ public sealed class FormsService(
 			return Result<FormResponse>.Failure(ConflictError());
 		}
 
+		logger.LogInformation(
+			"Platform form created {FormId} for {Namespace} and {LocationKey}",
+			form.Id,
+			form.Namespace,
+			form.LocationKey);
 		return Result<FormResponse>.Success(Map(form));
 	}
 
@@ -153,6 +164,11 @@ public sealed class FormsService(
 			return Result<FormResponse>.Failure(ConflictError());
 		}
 
+		logger.LogInformation(
+			"Tenant form customization created {FormId} from {PlatformFormId} for {TenantId}",
+			customization.Id,
+			platformFormId,
+			tenant.TenantId);
 		return Result<FormResponse>.Success(Map(customization));
 	}
 
@@ -384,6 +400,11 @@ public sealed class FormsService(
 			return Result<VersionResponse>.Failure(ConflictError());
 		}
 
+		logger.LogInformation(
+			"Tenant form version created {FormId} {FormVersionId} for {TenantId}",
+			form.Id,
+			version.Id,
+			tenant.TenantId);
 		return Result<VersionResponse>.Success(Map(version));
 	}
 
@@ -464,6 +485,11 @@ public sealed class FormsService(
 			return Result<VersionResponse>.Failure(ConcurrencyError());
 		}
 
+		logger.LogInformation(
+			"Tenant form version published {FormId} {FormVersionId} for {TenantId}",
+			form.Id,
+			version.Id,
+			tenant.TenantId);
 		return Result<VersionResponse>.Success(Map(version));
 	}
 
@@ -581,6 +607,10 @@ public sealed class FormsService(
 			return Result<VersionResponse>.Failure(ConcurrencyError());
 		}
 
+		logger.LogInformation(
+			"Platform form version published {FormId} {FormVersionId}",
+			form.Id,
+			version.Id);
 		return Result<VersionResponse>.Success(Map(version));
 	}
 

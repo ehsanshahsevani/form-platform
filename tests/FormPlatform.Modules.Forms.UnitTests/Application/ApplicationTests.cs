@@ -5,6 +5,7 @@ using FormPlatform.Modules.Forms.Application.Forms;
 using FormPlatform.Modules.Forms.Application.Schema;
 using FormPlatform.Modules.Forms.Contracts.Forms;
 using FormPlatform.Modules.Forms.Domain.Forms;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace FormPlatform.Modules.Forms.UnitTests;
@@ -15,7 +16,12 @@ public sealed class ApplicationTests
     public async Task Application_rejects_unresolved_tenant_before_repository_access()
     {
         var repository = new InMemoryRepository();
-        var service = new FormsService(repository, new TestTenantContext(), new SystemClock(), CreateSchemaValidator());
+        var service = new FormsService(
+            repository,
+            new TestTenantContext(),
+            new SystemClock(),
+            CreateSchemaValidator(),
+            NullLogger<FormsService>.Instance);
 
         var result = await service.CreateAsync(new("code", "name", null), CancellationToken.None);
 
@@ -31,7 +37,12 @@ public sealed class ApplicationTests
         var repository = new InMemoryRepository();
         var tenantAId = Guid.NewGuid();
         var tenantBId = Guid.NewGuid();
-        var platformService = new FormsService(repository, new ResolvedTenantContext(tenantAId), new SystemClock(), CreateSchemaValidator());
+        var platformService = new FormsService(
+            repository,
+            new ResolvedTenantContext(tenantAId),
+            new SystemClock(),
+            CreateSchemaValidator(),
+            NullLogger<FormsService>.Instance);
 
         var platformFormResult = await platformService.CreatePlatformAsync(
             new CreatePlatformFormRequest("service-a", "Service A", null, "labrator", "service-123"),
@@ -50,7 +61,12 @@ public sealed class ApplicationTests
             CancellationToken.None);
         Assert.True(publishBaseResult.IsSuccess);
 
-        var tenantAService = new FormsService(repository, new ResolvedTenantContext(tenantAId), new SystemClock(), CreateSchemaValidator());
+        var tenantAService = new FormsService(
+            repository,
+            new ResolvedTenantContext(tenantAId),
+            new SystemClock(),
+            CreateSchemaValidator(),
+            NullLogger<FormsService>.Instance);
         var customizationResult = await tenantAService.CreateCustomizationAsync(
             platformFormResult.Value.Id,
             CancellationToken.None);
@@ -58,7 +74,12 @@ public sealed class ApplicationTests
         Assert.Equal(tenantAId, customizationResult.Value.TenantId);
         Assert.Equal(platformFormResult.Value.Id, customizationResult.Value.BaseFormId);
 
-        var tenantBService = new FormsService(repository, new ResolvedTenantContext(tenantBId), new SystemClock(), CreateSchemaValidator());
+        var tenantBService = new FormsService(
+            repository,
+            new ResolvedTenantContext(tenantBId),
+            new SystemClock(),
+            CreateSchemaValidator(),
+            NullLogger<FormsService>.Instance);
         var tenantBVersion = await tenantBService.GetRuntimeVersionByLocationAsync(
             "labrator",
             "service-123",

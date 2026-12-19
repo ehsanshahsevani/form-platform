@@ -14,6 +14,7 @@ using FormPlatform.Identity.Domain.Common;
 using FormPlatform.Identity.Domain.Credentials;
 using FormPlatform.Identity.Domain.Sessions;
 using FormPlatform.Identity.Domain.Users;
+using Microsoft.Extensions.Logging;
 
 namespace FormPlatform.Identity.Application.Authentication;
 
@@ -35,6 +36,7 @@ public sealed class AuthenticationService : IAuthenticationService
 	private readonly IManagementTokenIssuer _managementTokenIssuer;
 	private readonly IManagementScopeAccessChecker _scopeAccessChecker;
 	private readonly IClock _clock;
+	private readonly ILogger<AuthenticationService> _logger;
 	private readonly PlatformUser _dummyUser;
 	private readonly string _dummyPasswordHash;
 
@@ -52,7 +54,8 @@ public sealed class AuthenticationService : IAuthenticationService
 		IIdentityConfiguration configuration,
 		IManagementTokenIssuer managementTokenIssuer,
 		IManagementScopeAccessChecker scopeAccessChecker,
-		IClock clock)
+		IClock clock,
+		ILogger<AuthenticationService> logger)
 	{
 		_users = users;
 		_credentials = credentials;
@@ -68,6 +71,7 @@ public sealed class AuthenticationService : IAuthenticationService
 		_managementTokenIssuer = managementTokenIssuer;
 		_scopeAccessChecker = scopeAccessChecker;
 		_clock = clock;
+		_logger = logger;
 		_dummyUser = CreateDummyUser(clock.UtcNow);
 		_dummyPasswordHash = passwordHasher.Hash(_dummyUser, CreateRandomSecret());
 	}
@@ -251,6 +255,7 @@ public sealed class AuthenticationService : IAuthenticationService
 		user.MarkCredentialConfigured(_clock.UtcNow);
 		await _users.SaveChangesAsync(cancellationToken);
 		await _sessions.RevokeAllAsync(user.Id, _clock.UtcNow, cancellationToken);
+		_logger.LogInformation("Platform user password recovered for {PlatformUserId}", user.Id);
 		return Result.Success();
 	}
 
@@ -287,6 +292,7 @@ public sealed class AuthenticationService : IAuthenticationService
 		user.MarkCredentialConfigured(_clock.UtcNow);
 		await _users.SaveChangesAsync(cancellationToken);
 		await _sessions.RevokeAllAsync(user.Id, _clock.UtcNow, cancellationToken);
+		_logger.LogInformation("Platform user password changed for {PlatformUserId}", user.Id);
 		return Result.Success();
 	}
 
@@ -583,6 +589,9 @@ public sealed class AuthenticationService : IAuthenticationService
 			throw;
 		}
 
+		_logger.LogInformation(
+			"Platform user authentication succeeded for {PlatformUserId}",
+			user.Id);
 		return Result<LoginResponse>.Success(new LoginResponse(ticket.Token, ticketExpiresAtUtc));
 	}
 

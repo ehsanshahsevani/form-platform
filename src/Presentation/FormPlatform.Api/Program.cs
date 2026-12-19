@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Security.Claims;
 using FormPlatform.Api.Authentication;
 using FormPlatform.Api.Common;
 using FormPlatform.Api.Endpoints;
@@ -10,6 +12,7 @@ using FormPlatform.Api.Extensions;
 using FormPlatform.Api.Middlewares;
 using FormPlatform.Api.Tenancy;
 using FormPlatform.Application.Abstractions;
+using FormPlatform.Application.Abstractions.Tenancy;
 using FormPlatform.Identity.Application;
 using FormPlatform.Identity.Application.Users;
 using FormPlatform.Identity.Contracts.Users;
@@ -22,8 +25,26 @@ using FormPlatform.TenantManagement.Application;
 using FormPlatform.TenantManagement.Application.Roles;
 using FormPlatform.TenantManagement.Infrastructure;
 using Scalar.AspNetCore;
+using Serilog;
+using Serilog.Events;
 
 var builder = WebApplication.CreateBuilder(args);
+var seqApiKey = builder.Configuration["SEQ_API_KEY"];
+if (string.IsNullOrWhiteSpace(seqApiKey) == false)
+{
+	builder.Configuration["Serilog:WriteTo:1:Args:apiKey"] = seqApiKey;
+}
+
+Serilog.Debugging.SelfLog.Enable(TextWriter.Synchronized(Console.Error));
+builder.Host.UseSerilog(
+	(context, services, loggerConfiguration) =>
+	{
+		loggerConfiguration
+			.ReadFrom.Configuration(context.Configuration)
+			.ReadFrom.Services(services)
+			.Enrich.FromLogContext();
+	});
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddProblemDetails(options =>
 {
@@ -78,6 +99,52 @@ builder.Services.AddFormsApplication();
 builder.Services.AddFormsInfrastructure(builder.Configuration);
 
 var app = builder.Build();
+app.UseSerilogRequestLogging(
+	options =>
+	{
+		options.GetLevel = (context, elapsed, exception) =>
+		{
+			if (exception is not null)
+			{
+				return LogEventLevel.Error;
+			}
+
+			if (context.Response.StatusCode >= StatusCodes.Status500InternalServerError)
+			{
+				return LogEventLevel.Warning;
+			}
+
+			if (context.Response.StatusCode >= StatusCodes.Status400BadRequest)
+			{
+				return LogEventLevel.Warning;
+			}
+
+			if (elapsed >= 1000)
+			{
+				return LogEventLevel.Warning;
+			}
+
+			return LogEventLevel.Information;
+		};
+		options.EnrichDiagnosticContext = (diagnosticContext, httpContext) =>
+		{
+			var traceId = Activity.Current?.TraceId.ToString() ?? httpContext.TraceIdentifier;
+			diagnosticContext.Set("TraceId", traceId);
+
+			var tenantContext = httpContext.RequestServices.GetService<ITenantContext>();
+			if (tenantContext?.IsResolved == true)
+			{
+				diagnosticContext.Set("TenantId", tenantContext.TenantId);
+			}
+
+			var userId = httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+				?? httpContext.User.FindFirst("sub")?.Value;
+			if (string.IsNullOrWhiteSpace(userId) == false)
+			{
+				diagnosticContext.Set("UserId", userId);
+			}
+		};
+	});
 app.UseMiddleware<ApiExceptionMiddleware>();
 app.UseStatusCodePages(async statusCodeContext =>
 {

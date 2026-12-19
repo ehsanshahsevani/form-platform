@@ -3,6 +3,7 @@ using FluentMigrator.Runner;
 using FluentMigrator.Runner.Initialization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Serilog;
 
 namespace FormPlatform.Migrations;
 
@@ -28,7 +29,11 @@ public static class DatabaseMigrator
 						.Migrations();
 				})
 			.AddLogging(
-				builder => builder.AddFluentMigratorConsole());
+				builder =>
+				{
+					builder.ClearProviders();
+					builder.AddSerilog(Log.Logger, dispose: false);
+				});
 
 		services.Configure<TypeFilterOptions>(
 			options =>

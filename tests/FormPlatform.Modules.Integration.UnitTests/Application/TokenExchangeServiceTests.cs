@@ -1,6 +1,7 @@
 using FormPlatform.Application.Abstractions;
 using FormPlatform.Integration.Application.Integrations;
 using FormPlatform.Integration.Application.TokenExchange;
+using Microsoft.Extensions.Logging.Abstractions;
 using FormPlatform.Integration.Contracts.ExternalIdentities;
 using FormPlatform.Integration.Contracts.Integrations;
 using FormPlatform.Integration.Contracts.TokenExchange;
@@ -100,7 +101,8 @@ public sealed class TokenExchangeServiceTests
 			new TokenExchangeAuthorizationPolicy(),
 			tokenIssuer,
 			new OAuthTokenExchangeErrorMapper(),
-			new FixedClock(Now));
+			new FixedClock(Now),
+			NullLogger<TokenExchangeService>.Instance);
 
 		return new Fixture(service, client, tokenIssuer);
 	}

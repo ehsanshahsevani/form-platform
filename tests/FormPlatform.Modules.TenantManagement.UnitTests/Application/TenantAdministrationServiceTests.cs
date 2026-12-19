@@ -5,6 +5,7 @@ using FormPlatform.TenantManagement.Contracts.Common;
 using FormPlatform.TenantManagement.Contracts.Tenants;
 using FormPlatform.TenantManagement.Domain.Memberships;
 using FormPlatform.TenantManagement.Domain.Tenants;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace FormPlatform.Modules.TenantManagement.UnitTests;
@@ -99,7 +100,8 @@ public sealed class TenantAdministrationServiceTests
 			repository,
 			new FakePlatformUserDirectory(user),
 			new FakePlatformRoleReader(Guid.NewGuid()),
-			new FixedClock());
+			new FixedClock(),
+			NullLogger<TenantAdministrationService>.Instance);
 
 		var result = await service.GetMemberAsync(
 			tenantId,
@@ -145,7 +147,8 @@ public sealed class TenantAdministrationServiceTests
 			repository,
 			new FakePlatformUserDirectory(),
 			new FakePlatformRoleReader(platformAdminId),
-			new FixedClock());
+			new FixedClock(),
+			NullLogger<TenantAdministrationService>.Instance);
 	}
 
 	private sealed class FixedClock : IClock

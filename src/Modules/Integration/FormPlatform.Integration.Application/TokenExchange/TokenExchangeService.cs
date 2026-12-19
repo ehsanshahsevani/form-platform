@@ -3,6 +3,7 @@ using FormPlatform.Integration.Application.Integrations;
 using FormPlatform.Integration.Contracts.ExternalIdentities;
 using FormPlatform.Integration.Contracts.TokenExchange;
 using IntegrationAggregate = FormPlatform.Integration.Domain.Integrations.Integration;
+using Microsoft.Extensions.Logging;
 
 namespace FormPlatform.Integration.Application.TokenExchange;
 
@@ -13,7 +14,8 @@ public sealed class TokenExchangeService(
 	ITokenExchangeAuthorizationPolicy authorizationPolicy,
 	IFormPlatformAccessTokenIssuer accessTokens,
 	OAuthTokenExchangeErrorMapper errors,
-	IClock clock) : ITokenExchangeService
+	IClock clock,
+	ILogger<TokenExchangeService> logger) : ITokenExchangeService
 {
 	public async Task<OAuthTokenExchangeResult> ExchangeAsync(
 		AuthenticatedIntegrationClient client,
@@ -103,6 +105,10 @@ public sealed class TokenExchangeService(
 			Math.Max(0, (int)(issuedToken.ExpiresAtUtc - nowUtc).TotalSeconds),
 			string.Join(' ', authorization.AuthorizedScopes));
 
+		logger.LogInformation(
+			"Integration token exchange succeeded for {IntegrationId} and {TenantId}",
+			client.IntegrationId,
+			client.TenantId);
 		return new OAuthTokenExchangeResult(response, null);
 	}
 
