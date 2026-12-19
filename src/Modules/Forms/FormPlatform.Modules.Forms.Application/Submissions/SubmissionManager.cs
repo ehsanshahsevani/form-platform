@@ -7,6 +7,7 @@ using FormPlatform.Modules.Forms.Contracts.Common;
 using FormPlatform.Modules.Forms.Contracts.Forms;
 using FormPlatform.Modules.Forms.Domain.Forms;
 using FormPlatform.Modules.Forms.Domain.Submissions;
+using Microsoft.Extensions.Logging;
 
 namespace FormPlatform.Modules.Forms.Application.Submissions;
 
@@ -18,7 +19,8 @@ public sealed class SubmissionManager(
 	IExternalRespondentContext respondent,
 	IClock clock,
 	IFormSchemaValidator schemaValidator,
-	SubmissionDataValidator dataValidator) : ISubmissionManager
+	SubmissionDataValidator dataValidator,
+	ILogger<SubmissionManager> logger) : ISubmissionManager
 {
 	public async Task<Result<SubmissionResponse>> CreateAsync(Guid formId, Guid versionId, string dataJson, CancellationToken cancellationToken)
 	{
@@ -119,6 +121,13 @@ public sealed class SubmissionManager(
 
 		submissions.Add(submission);
 		await submissions.SaveChangesAsync(cancellationToken);
+		logger.LogInformation(
+			"Form submission created {SubmissionId} for {TenantId} {FormId} {FormVersionId} with Integration {IntegrationId}",
+			submission.Id,
+			respondentTenantId,
+			version.FormId,
+			version.Id,
+			integrationId);
 		return Result<SubmissionResponse>.Success(Map(submission));
 	}
 

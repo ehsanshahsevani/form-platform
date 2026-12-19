@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using FormPlatform.Api.Common;
 
 namespace FormPlatform.Api.Middlewares;
@@ -12,7 +13,11 @@ internal sealed class ApiExceptionMiddleware(RequestDelegate next, ILogger<ApiEx
 		}
 		catch (Exception exception)
 		{
-			logger.LogError(exception, "Unhandled API error");
+			var traceId = Activity.Current?.TraceId.ToString() ?? context.TraceIdentifier;
+			logger.LogError(
+				exception,
+				"Unhandled API error for trace {TraceId}",
+				traceId);
 
 			if (context.Response.HasStarted == false)
 			{

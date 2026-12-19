@@ -3,6 +3,7 @@ using FormPlatform.Integration.Contracts.Integrations;
 using FormPlatform.Integration.Domain.Integrations;
 using FormPlatform.TenantManagement.Contracts.Memberships;
 using IntegrationAggregate = FormPlatform.Integration.Domain.Integrations.Integration;
+using Microsoft.Extensions.Logging;
 
 namespace FormPlatform.Integration.Application.Integrations;
 
@@ -10,7 +11,8 @@ public sealed class IntegrationRegistrationService(
 	IIntegrationRepository integrations,
 	ITenantDirectoryReader tenants,
 	IRuntimeAudienceCatalog audienceCatalog,
-	IClock clock) : IIntegrationRegistrationService
+	IClock clock,
+	ILogger<IntegrationRegistrationService> logger) : IIntegrationRegistrationService
 {
 	public async Task<Result<IntegrationResponse>> RegisterAsync(
 		Guid authorizedTenantId,
@@ -94,6 +96,10 @@ public sealed class IntegrationRegistrationService(
 
 		await integrations.AddAsync(integration, cancellationToken);
 		await integrations.SaveChangesAsync(cancellationToken);
+		logger.LogInformation(
+			"Integration registered {IntegrationId} for {TenantId}",
+			integration.Id,
+			authorizedTenantId);
 
 		return Result<IntegrationResponse>.Success(Map(integration));
 	}

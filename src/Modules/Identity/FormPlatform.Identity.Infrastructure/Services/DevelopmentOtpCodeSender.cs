@@ -1,10 +1,9 @@
 using FormPlatform.Identity.Application.Otp;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 
 namespace FormPlatform.Identity.Infrastructure.Services;
 
-internal sealed class DevelopmentOtpCodeSender(ILogger<DevelopmentOtpCodeSender> logger, IHostEnvironment environment)
+internal sealed class DevelopmentOtpCodeSender(IHostEnvironment environment)
 	: FormPlatform.Identity.Application.Otp.IOtpCodeSender
 {
 	public Task SendAsync(string phoneNumber, string code, CancellationToken cancellationToken)
@@ -14,11 +13,8 @@ internal sealed class DevelopmentOtpCodeSender(ILogger<DevelopmentOtpCodeSender>
 			throw new InvalidOperationException("The development OTP sender is available only in Development.");
 		}
 
-		logger.LogInformation(
-			"Development OTP for {PhoneNumber}: {OtpCode}",
-			phoneNumber,
-			code);
-			
+		Console.WriteLine("Development OTP code: {0}", code);
+
 		return Task.CompletedTask;
 	}
 }

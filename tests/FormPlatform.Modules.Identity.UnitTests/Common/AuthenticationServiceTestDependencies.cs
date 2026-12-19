@@ -9,6 +9,7 @@ using FormPlatform.Identity.Contracts.Authentication;
 using FormPlatform.Identity.Contracts.Users;
 using FormPlatform.Identity.Domain.Sessions;
 using FormPlatform.Identity.Domain.Users;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FormPlatform.Modules.Identity.UnitTests;
 
@@ -70,7 +71,8 @@ internal sealed class AuthenticationServiceTestDependencies :
 			this,
 			this,
 			this,
-			this);
+			this,
+			NullLogger<AuthenticationService>.Instance);
 	}
 
 	public Task<AuthenticationSessionState?> FindByRefreshTokenHashAsync(

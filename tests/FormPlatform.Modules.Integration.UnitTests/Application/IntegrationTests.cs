@@ -12,6 +12,7 @@ using FormPlatform.Integration.Domain.Security;
 using FormPlatform.TenantManagement.Contracts.Memberships;
 using IntegrationAggregate = FormPlatform.Integration.Domain.Integrations.Integration;
 using static FormPlatform.Modules.Integration.UnitTests.Common.IntegrationTestData;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace FormPlatform.Modules.Integration.UnitTests;
@@ -29,7 +30,8 @@ public sealed class IntegrationTests
 			repository,
 			tenantReader,
 			new FakeRuntimeAudienceCatalog("FormPlatform.Runtime"),
-			new FixedClock(Now));
+			new FixedClock(Now),
+			NullLogger<IntegrationRegistrationService>.Instance);
 
 		var result = await service.RegisterAsync(
 			TenantId,
@@ -50,7 +52,8 @@ public sealed class IntegrationTests
 			repository,
 			tenantReader,
 			new FakeRuntimeAudienceCatalog("FormPlatform.Runtime"),
-			new FixedClock(Now));
+			new FixedClock(Now),
+			NullLogger<IntegrationRegistrationService>.Instance);
 
 		var result = await service.RegisterAsync(
 			TenantId,
@@ -71,7 +74,8 @@ public sealed class IntegrationTests
 			repository,
 			tenantReader,
 			new FakeRuntimeAudienceCatalog("FormPlatform.Runtime"),
-			new FixedClock(Now));
+			new FixedClock(Now),
+			NullLogger<IntegrationRegistrationService>.Instance);
 
 		var result = await service.RegisterAsync(
 			TenantId,
@@ -94,7 +98,8 @@ public sealed class IntegrationTests
 		repository.Integrations.Add(integration);
 		var management = new IntegrationManagementService(
 			repository,
-			new FixedClock(Now.AddMinutes(1)));
+			new FixedClock(Now.AddMinutes(1)),
+			NullLogger<IntegrationManagementService>.Instance);
 
 		var permissionsResult = await management.ReplacePermissionsAsync(
 			TenantId,
@@ -128,7 +133,8 @@ public sealed class IntegrationTests
 			repository,
 			tenantReader,
 			new FakeRuntimeAudienceCatalog("FormPlatform.Runtime"),
-			new FixedClock(Now));
+			new FixedClock(Now),
+			NullLogger<IntegrationRegistrationService>.Instance);
 
 		var result = await service.RegisterAsync(
 			TenantId,
@@ -149,7 +155,10 @@ public sealed class IntegrationTests
 		var repository = new FakeIntegrationRepository();
 		var integration = IntegrationAggregate.Create(TenantId, "App", "client-e", Now);
 		repository.Integrations.Add(integration);
-		var service = new IntegrationManagementService(repository, new FixedClock(Now));
+		var service = new IntegrationManagementService(
+			repository,
+			new FixedClock(Now),
+			NullLogger<IntegrationManagementService>.Instance);
 
 		var result = await service.ReadTrustedIssuersAsync(
 			Guid.NewGuid(),
@@ -167,7 +176,10 @@ public sealed class IntegrationTests
 		var integration = CreateIntegration();
 		integration.RegisterTrustedIssuer(CreateIssuer(), Now);
 		repository.Integrations.Add(integration);
-		var service = new IntegrationManagementService(repository, new FixedClock(Now.AddMinutes(1)));
+		var service = new IntegrationManagementService(
+			repository,
+			new FixedClock(Now.AddMinutes(1)),
+			NullLogger<IntegrationManagementService>.Instance);
 		var request = new RegisterTrustedIssuerRequest(
 			"https://updated-issuer.example.test",
 			["updated-audience"],

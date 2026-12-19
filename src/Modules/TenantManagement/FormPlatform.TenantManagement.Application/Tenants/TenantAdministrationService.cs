@@ -4,6 +4,7 @@ using FormPlatform.TenantManagement.Contracts.Common;
 using FormPlatform.TenantManagement.Contracts.Tenants;
 using FormPlatform.TenantManagement.Domain.Memberships;
 using FormPlatform.TenantManagement.Domain.Tenants;
+using Microsoft.Extensions.Logging;
 
 namespace FormPlatform.TenantManagement.Application.Tenants;
 
@@ -13,17 +14,20 @@ public sealed class TenantAdministrationService : ITenantAdministrationService
 	private readonly IPlatformUserDirectory _users;
 	private readonly IPlatformRoleReader _platformRoles;
 	private readonly IClock _clock;
+	private readonly ILogger<TenantAdministrationService> _logger;
 
 	public TenantAdministrationService(
 		ITenantAdministrationRepository repository,
 		IPlatformUserDirectory users,
 		IPlatformRoleReader platformRoles,
-		IClock clock)
+		IClock clock,
+		ILogger<TenantAdministrationService> logger)
 	{
 		_repository = repository;
 		_users = users;
 		_platformRoles = platformRoles;
 		_clock = clock;
+		_logger = logger;
 	}
 
 	public async Task<Result<TenantResponse>> CreateTenantAsync(
@@ -54,6 +58,10 @@ public sealed class TenantAdministrationService : ITenantAdministrationService
 			TenantMembership.Create(tenant.Id, platformAdminId, MembershipRole.TenantAdmin, nowUtc),
 			cancellationToken);
 		await _repository.SaveChangesAsync(cancellationToken);
+		_logger.LogInformation(
+			"Tenant created {TenantId} by {PlatformUserId}",
+			tenant.Id,
+			platformAdminId);
 		return Result<TenantResponse>.Success(ToResponse(tenant));
 	}
 
@@ -121,6 +129,10 @@ public sealed class TenantAdministrationService : ITenantAdministrationService
 
 		tenant.ChangeStatus(parsedStatus);
 		await _repository.SaveChangesAsync(cancellationToken);
+		_logger.LogInformation(
+			"Tenant status changed to {TenantStatus} for {TenantId}",
+			parsedStatus,
+			tenantId);
 		return Result<TenantResponse>.Success(ToResponse(tenant));
 	}
 
@@ -216,6 +228,11 @@ public sealed class TenantAdministrationService : ITenantAdministrationService
 			_clock.UtcNow);
 		await _repository.AddMembershipAsync(membership, cancellationToken);
 		await _repository.SaveChangesAsync(cancellationToken);
+		_logger.LogInformation(
+			"Tenant member invited {TenantId} {PlatformUserId} as {MembershipRole}",
+			tenantId,
+			user.PlatformUserId,
+			role);
 		return Result<TenantMemberResponse>.Success(ToMemberResponse(membership, user));
 	}
 
@@ -290,6 +307,11 @@ public sealed class TenantAdministrationService : ITenantAdministrationService
 		}
 
 		await _repository.SaveChangesAsync(cancellationToken);
+		_logger.LogInformation(
+			"Tenant member role changed to {MembershipRole} for {TenantId} {PlatformUserId}",
+			parsedRole,
+			tenantId,
+			membership.PlatformUserId);
 		return Result<TenantMemberResponse>.Success(ToMemberResponse(membership, user));
 	}
 
@@ -336,6 +358,11 @@ public sealed class TenantAdministrationService : ITenantAdministrationService
 		}
 
 		await _repository.SaveChangesAsync(cancellationToken);
+		_logger.LogInformation(
+			"Tenant member status changed to {MembershipStatus} for {TenantId} {PlatformUserId}",
+			parsedStatus,
+			tenantId,
+			membership.PlatformUserId);
 		return Result<TenantMemberResponse>.Success(ToMemberResponse(membership, user));
 	}
 

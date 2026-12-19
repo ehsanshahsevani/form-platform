@@ -33,7 +33,12 @@ services:
     build:
       context: .
       dockerfile: src/Migrations/FormPlatform.Migrations/Dockerfile
-    environment: *database-environment
+    environment:
+      <<: *database-environment
+      Serilog__WriteTo__1__Args__serverUrl: ${SEQ_SERVER_URL:-http://host.docker.internal:5341}
+      SEQ_API_KEY: ${SEQ_API_KEY:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       db:
         condition: service_healthy
@@ -44,11 +49,15 @@ services:
       dockerfile: src/Presentation/FormPlatform.Api/Dockerfile
     environment:
       <<: *database-environment
+      Serilog__WriteTo__1__Args__serverUrl: ${SEQ_SERVER_URL:-http://host.docker.internal:5341}
+      SEQ_API_KEY: ${SEQ_API_KEY:-}
       ASPNETCORE_URLS: http://+:8080
       # Local development stack. For Production, set ASPNETCORE_ENVIRONMENT=Production
       # and provide the required secrets via environment variables
       # (Cors__AllowedOrigins__0, Identity__Security__OtpHashKey, Authentication:Jwt:* signing keys).
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "8080:8080"
     depends_on:
