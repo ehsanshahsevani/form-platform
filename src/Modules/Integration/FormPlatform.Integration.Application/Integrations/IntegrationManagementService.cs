@@ -211,7 +211,8 @@ public sealed class IntegrationManagementService(
 				.Select(key => new TrustedSigningKeyConfiguration(
 					key.KeyId,
 					key.Algorithm,
-					key.PublicKeyMaterial))
+					key.PublicKeyMaterial,
+					key.SecretReference))
 				.ToArray();
 			configuration = TrustedIssuerConfiguration.CreateWithAudiences(
 				request.Issuer,
@@ -310,7 +311,8 @@ public sealed class IntegrationManagementService(
 			.Select(key => new TrustedSigningKeyConfiguration(
 				key.KeyId,
 				key.Algorithm,
-				key.PublicKeyMaterial))
+				key.PublicKeyMaterial,
+				key.SecretReference))
 			.ToArray();
 		try
 		{
@@ -369,7 +371,8 @@ public sealed class IntegrationManagementService(
 			.Select(key => new TrustedSigningKeyConfiguration(
 				key.KeyId,
 				key.Algorithm,
-				key.PublicKeyMaterial))
+				key.PublicKeyMaterial,
+				key.SecretReference))
 			.ToArray();
 		try
 		{
@@ -505,7 +508,11 @@ public sealed class IntegrationManagementService(
 			issuer.Audience,
 			issuer.AllowedAlgorithms,
 			issuer.TrustedSigningKeys
-				.Select(key => new TrustedSigningKeyDto(key.KeyId, key.Algorithm, key.PublicKeyMaterial))
+				.Select(key => new TrustedSigningKeyDto(
+					key.KeyId,
+					key.Algorithm,
+					key.PublicKeyMaterial,
+					key.SecretReference))
 				.ToArray(),
 			issuer.TrustedProviderId,
 			issuer.MetadataAddress,

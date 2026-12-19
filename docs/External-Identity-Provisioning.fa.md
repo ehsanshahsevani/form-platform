@@ -31,7 +31,7 @@ X-Integration-Id: <Integration GUID>
 X-Integration-Audience: <audience ثبت‌شده برای Integration>
 ```
 
-FormPlatform توکن را با issuer و کلید عمومی مورداعتماد همان Integration اعتبارسنجی می‌کند. باید امضا، الگوریتم RS256، `kid`، issuer، audience، زمان اعتبار، `typ=at+jwt`، `token_purpose=external_respondent`، `sub`، `jti`، `client_id` و scopeها معتبر باشند. توکن باید `phone_number` داشته باشد؛ `email` اختیاری است. scope موردنیاز باید هم در JWT و هم در permissionهای Integration مجاز باشد.
+FormPlatform توکن را با issuer و کلید مورداعتماد همان Integration اعتبارسنجی می‌کند. الگوریتم‌های پشتیبانی‌شده RS256/RS384/RS512 و HS256 هستند و هرکدام باید صریحاً در allowlist Issuer باشد. کلید HS256 را در Secret Store یا متغیر محیطی میزبان بگذارید؛ API مدیریت فقط شناسهٔ مرجع آن را می‌پذیرد و دیتابیس مقدار secret را ذخیره نمی‌کند. برای JWT بدون `kid` فقط یک کلید HS256 برای Issuer تنظیم کنید. امضا، الگوریتم مجاز، issuer، audience، زمان اعتبار، `token_purpose=external_respondent`، `sub`، `jti`، `client_id` و scopeها باید معتبر باشند؛ `kid` در صورت وجود با کلید مورداعتماد تطبیق داده می‌شود و `typ=at+jwt` در صورت ارسال کنترل می‌شود. توکن باید `phone_number` داشته باشد؛ `email` اختیاری است. scope موردنیاز باید هم در JWT و هم در permissionهای Integration مجاز باشد.
 
 برای اعمال مجوز محلی، عملیات آماده‌سازی یک‌بار هویت خارجی را به کاربر داخلی وصل می‌کند. کلید پیوند، زوج دقیق `(issuer, sub)` است؛ در درخواست‌های بعدی مدیریت فرم، FormPlatform این پیوند را پیدا می‌کند و `sub` محلی را برای بررسی نقش و عضویت به کار می‌برد. در Runtime، `sub` خارجی حفظ می‌شود.
 

@@ -1,7 +1,25 @@
 @baseUrl = http://127.0.0.1:5080
-@tenantId = 11111111-1111-1111-1111-111111111111
-@otherTenantId = 22222222-2222-2222-2222-222222222222
-@formCode = manual-{{$guid}}
+
+# مقدارها را با مقادیر Integration ثبت‌شده در FormPlatform و توکن‌های Labrator جایگزین کنید.
+@integrationId = <FormPlatform-Integration-GUID>
+@integrationAudience = <allowed-audience>
+@platformAdminToken = <platform-admin-labrator-access-token>
+@tenantAdminToken = <tenant-admin-labrator-access-token>
+@respondentToken = <regular-user-labrator-access-token>
+@publicFormId = <published-public-form-GUID>
+@publicVersionId = <published-public-version-GUID>
+
+@namespaceKey = labrator
+@locationKey = service-id
+
+# ورود با پسوورد ادمین
+POST {{baseUrl}}/api/v1/identity/login/password
+Content-Type: application/json
+
+{
+  "phoneNumber": "09172033053",
+  "password": "ehsan123#Sh!..."
+}
 
 ### بررسی سلامت سرویس
 GET {{baseUrl}}/health
@@ -11,98 +29,177 @@ Accept: application/json
 GET {{baseUrl}}/api/v1/field-types
 Accept: application/json
 
-### ساخت فرم
-# @name createForm
-POST {{baseUrl}}/api/v1/forms
+### آماده‌سازی یک‌بارهٔ ادمین پلتفرم با توکن Labrator
+# این درخواست را ادمین اصلی پلتفرم یک‌بار اجرا می‌کند.
+POST {{baseUrl}}/api/v1/provisioning/platform-admin
+Authorization: Bearer {{platformAdminToken}}
+X-Integration-Id: {{integrationId}}
+X-Integration-Audience: {{integrationAudience}}
+Accept: application/json
+
+### آماده‌سازی ادمین تننت با توکن Labrator
+# lab_id داخل توکن باید با Tenant متصل به Integration برابر باشد.
+POST {{baseUrl}}/api/v1/provisioning/tenant-admin
+Authorization: Bearer {{tenantAdminToken}}
+X-Integration-Id: {{integrationId}}
+X-Integration-Audience: {{integrationAudience}}
+Accept: application/json
+
+### ساخت فرم پایه برای Location در سطح Platform
+# ادمین پلتفرم فرم پایه را می‌سازد؛ این فرم TenantId ندارد.
+# @name createPlatformForm
+POST {{baseUrl}}/api/v1/platform/forms
+Authorization: Bearer {{platformAdminToken}}
+X-Integration-Id: {{integrationId}}
+X-Integration-Audience: {{integrationAudience}}
 Content-Type: application/json
-X-Tenant-Id: {{tenantId}}
 
 {
-  "code": "{{formCode}}",
-  "name": "Manual API test",
-  "description": null
+  "code": "sample-order-{{$guid}}",
+  "name": "Sample order",
+  "description": "Platform base form for laboratory orders",
+  "namespace": "{{namespaceKey}}",
+  "locationKey": "{{locationKey}}"
 }
 
-### فهرست فرم‌های Tenant
-GET {{baseUrl}}/api/v1/forms
-X-Tenant-Id: {{tenantId}}
+### فهرست فرم‌های پایهٔ Platform
+GET {{baseUrl}}/api/v1/platform/forms
+Authorization: Bearer {{platformAdminToken}}
+X-Integration-Id: {{integrationId}}
+X-Integration-Audience: {{integrationAudience}}
 Accept: application/json
 
-### خواندن فرم ساخته‌شده
-GET {{baseUrl}}/api/v1/forms/{{createForm.response.body.$.id}}
-X-Tenant-Id: {{tenantId}}
-Accept: application/json
-
-### ساخت نسخه Draft خالی
-# @name createVersion
-POST {{baseUrl}}/api/v1/forms/{{createForm.response.body.$.id}}/versions
+### ساخت نسخهٔ Draft برای فرم پایه
+# @name createPlatformVersion
+POST {{baseUrl}}/api/v1/platform/forms/{{createPlatformForm.response.body.$.id}}/versions
+Authorization: Bearer {{platformAdminToken}}
+X-Integration-Id: {{integrationId}}
+X-Integration-Audience: {{integrationAudience}}
 Content-Type: application/json
-X-Tenant-Id: {{tenantId}}
 
 {
   "schema": null
 }
 
-### ذخیره Schema در نسخه Draft
-PUT {{baseUrl}}/api/v1/forms/{{createForm.response.body.$.id}}/versions/{{createVersion.response.body.$.id}}
+### ذخیرهٔ Schema در نسخهٔ Draft فرم پایه
+PUT {{baseUrl}}/api/v1/platform/forms/{{createPlatformForm.response.body.$.id}}/versions/{{createPlatformVersion.response.body.$.id}}
+Authorization: Bearer {{platformAdminToken}}
+X-Integration-Id: {{integrationId}}
+X-Integration-Audience: {{integrationAudience}}
 Content-Type: application/json
-X-Tenant-Id: {{tenantId}}
 
 {
-  "schema": "{\"schemaVersion\":2,\"metadata\":{},\"pages\":[{\"id\":\"page-1\",\"title\":\"Main\",\"sections\":[{\"id\":\"section-1\",\"title\":\"General\",\"fields\":[{\"id\":\"field-1\",\"type\":\"standard.text\",\"name\":\"fullName\",\"label\":\"Full name\",\"configVersion\":1,\"config\":{\"required\":true}}]}]}]}"
+  "schema": "{\"schemaVersion\":2,\"metadata\":{},\"pages\":[{\"id\":\"page-1\",\"title\":\"Order\",\"sections\":[{\"id\":\"section-1\",\"title\":\"Customer\",\"fields\":[{\"id\":\"field-1\",\"type\":\"standard.text\",\"name\":\"fullName\",\"label\":\"Full name\",\"configVersion\":1,\"config\":{\"required\":true}}]}]}]}"
 }
 
-### خواندن نسخه
-GET {{baseUrl}}/api/v1/forms/{{createForm.response.body.$.id}}/versions/{{createVersion.response.body.$.id}}
-X-Tenant-Id: {{tenantId}}
+### انتشار نسخهٔ فرم پایه
+POST {{baseUrl}}/api/v1/platform/forms/{{createPlatformForm.response.body.$.id}}/versions/{{createPlatformVersion.response.body.$.id}}/publish
+Authorization: Bearer {{platformAdminToken}}
+X-Integration-Id: {{integrationId}}
+X-Integration-Audience: {{integrationAudience}}
+
+### مشاهدهٔ فرم‌های پایهٔ قابل استفاده برای تننت
+GET {{baseUrl}}/api/v1/forms/available
+Authorization: Bearer {{tenantAdminToken}}
+X-Integration-Id: {{integrationId}}
+X-Integration-Audience: {{integrationAudience}}
 Accept: application/json
 
-### ارسال روی Draft (انتظار: 409 Conflict)
-POST {{baseUrl}}/api/v1/runtime/forms/{{createForm.response.body.$.id}}/versions/{{createVersion.response.body.$.id}}/submissions
-Content-Type: application/json
-X-Tenant-Id: {{tenantId}}
-
-{
-  "data": {
-    "fullName": "Ada Lovelace"
-  }
-}
-
-### انتشار نسخه
-POST {{baseUrl}}/api/v1/forms/{{createForm.response.body.$.id}}/versions/{{createVersion.response.body.$.id}}/publish
-X-Tenant-Id: {{tenantId}}
-
-### دریافت Schema نسخهٔ منتشرشده برای رندر فرانت
-GET {{baseUrl}}/api/v1/runtime/forms/{{createForm.response.body.$.id}}/versions/{{createVersion.response.body.$.id}}
-X-Tenant-Id: {{tenantId}}
+### ساخت سفارشی‌سازی Tenant از فرم پایه
+# در صورت نیاز تننت، این درخواست یک کپی مستقل از فرم پایه در Tenant جاری می‌سازد.
+# @name createTenantCustomization
+POST {{baseUrl}}/api/v1/forms/platform/{{createPlatformForm.response.body.$.id}}/customization
+Authorization: Bearer {{tenantAdminToken}}
+X-Integration-Id: {{integrationId}}
+X-Integration-Audience: {{integrationAudience}}
 Accept: application/json
 
-### ثبت Submission پس از انتشار
-# @name createSubmission
-POST {{baseUrl}}/api/v1/runtime/forms/{{createForm.response.body.$.id}}/versions/{{createVersion.response.body.$.id}}/submissions
-Content-Type: application/json
-X-Tenant-Id: {{tenantId}}
-
-{
-  "data": {
-    "fullName": "Ada Lovelace"
-  }
-}
-
-### خواندن Submission ساخته‌شده
-GET {{baseUrl}}/api/v1/runtime/submissions/{{createSubmission.response.body.$.id}}
-X-Tenant-Id: {{tenantId}}
-Accept: application/json
-
-### فهرست Submissionهای فرم
-GET {{baseUrl}}/api/v1/forms/{{createForm.response.body.$.id}}/submissions
-X-Tenant-Id: {{tenantId}}
-Accept: application/json
-
-### درخواست بدون Tenant (انتظار: 400 Bad Request)
+### فهرست فرم‌های Tenant جاری
 GET {{baseUrl}}/api/v1/forms
-
-### دسترسی با Tenant دیگر (انتظار: 404 Not Found)
-GET {{baseUrl}}/api/v1/forms/{{createForm.response.body.$.id}}
-X-Tenant-Id: {{otherTenantId}}
+Authorization: Bearer {{tenantAdminToken}}
+X-Integration-Id: {{integrationId}}
+X-Integration-Audience: {{integrationAudience}}
 Accept: application/json
+
+### ساخت نسخهٔ Draft برای فرم سفارشی‌شده
+# @name createTenantVersion
+POST {{baseUrl}}/api/v1/forms/{{createTenantCustomization.response.body.$.id}}/versions
+Authorization: Bearer {{tenantAdminToken}}
+X-Integration-Id: {{integrationId}}
+X-Integration-Audience: {{integrationAudience}}
+Content-Type: application/json
+
+{
+  "schema": null,
+  "accessMode": "AuthenticatedIntegration"
+}
+
+### ذخیرهٔ Schema سفارشی Tenant
+PUT {{baseUrl}}/api/v1/forms/{{createTenantCustomization.response.body.$.id}}/versions/{{createTenantVersion.response.body.$.id}}
+Authorization: Bearer {{tenantAdminToken}}
+X-Integration-Id: {{integrationId}}
+X-Integration-Audience: {{integrationAudience}}
+Content-Type: application/json
+
+{
+  "schema": "{\"schemaVersion\":2,\"metadata\":{},\"pages\":[{\"id\":\"page-1\",\"title\":\"Order\",\"sections\":[{\"id\":\"section-1\",\"title\":\"Customer\",\"fields\":[{\"id\":\"field-1\",\"type\":\"standard.text\",\"name\":\"fullName\",\"label\":\"Full name\",\"configVersion\":1,\"config\":{\"required\":true}},{\"id\":\"field-2\",\"type\":\"standard.text\",\"name\":\"phone\",\"label\":\"Phone\",\"configVersion\":1,\"config\":{\"required\":true}}]}]}]}"
+}
+
+### انتشار نسخهٔ سفارشی Tenant
+POST {{baseUrl}}/api/v1/forms/{{createTenantCustomization.response.body.$.id}}/versions/{{createTenantVersion.response.body.$.id}}/publish
+Authorization: Bearer {{tenantAdminToken}}
+X-Integration-Id: {{integrationId}}
+X-Integration-Audience: {{integrationAudience}}
+
+### دریافت فرم برای کاربر عادی با Namespace و LocationKey
+# کاربر عادی به نقش مدیریتی نیاز ندارد؛ توکن او باید scope و permission لازم Runtime را داشته باشد.
+# Tenant از context توکن و Integration تعیین می‌شود، نه از پارامتر درخواست.
+# @name resolveRuntimeForm
+GET {{baseUrl}}/api/v1/runtime/forms/resolve?namespace={{namespaceKey}}&locationKey={{locationKey}}
+Authorization: Bearer {{respondentToken}}
+X-Integration-Id: {{integrationId}}
+X-Integration-Audience: {{integrationAudience}}
+Accept: application/json
+
+### ثبت پاسخ کاربر عادی به نسخهٔ برگشتی از Resolve
+# @name createSubmission
+POST {{baseUrl}}/api/v1/runtime/forms/{{resolveRuntimeForm.response.body.$.formId}}/versions/{{resolveRuntimeForm.response.body.$.versionId}}/submissions
+Authorization: Bearer {{respondentToken}}
+X-Integration-Id: {{integrationId}}
+X-Integration-Audience: {{integrationAudience}}
+Content-Type: application/json
+
+{
+  "data": {
+    "fullName": "Ada Lovelace",
+    "phone": "09120000000"
+  }
+}
+
+### فهرست پاسخ‌های فرم برای ادمین Tenant
+GET {{baseUrl}}/api/v1/forms/{{createTenantCustomization.response.body.$.id}}/submissions
+Authorization: Bearer {{tenantAdminToken}}
+X-Integration-Id: {{integrationId}}
+X-Integration-Audience: {{integrationAudience}}
+Accept: application/json
+
+### دریافت پاسخ بر اساس شناسه توسط ادمین Tenant
+GET {{baseUrl}}/api/v1/runtime/submissions/{{createSubmission.response.body.$.id}}
+Authorization: Bearer {{tenantAdminToken}}
+X-Integration-Id: {{integrationId}}
+X-Integration-Audience: {{integrationAudience}}
+Accept: application/json
+
+### دریافت فرم Public بدون توکن (فقط برای نسخه‌ای که AccessMode آن Public است)
+GET {{baseUrl}}/api/v1/public/runtime/forms/{{publicFormId}}/versions/{{publicVersionId}}
+Accept: application/json
+
+### ثبت پاسخ Public بدون توکن (فقط برای نسخه‌ای که AccessMode آن Public است)
+POST {{baseUrl}}/api/v1/public/runtime/forms/{{publicFormId}}/versions/{{publicVersionId}}/submissions
+Content-Type: application/json
+
+{
+  "data": {
+    "fullName": "Ada Lovelace"
+  }
+}

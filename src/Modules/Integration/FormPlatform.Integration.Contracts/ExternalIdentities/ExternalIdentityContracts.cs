@@ -18,7 +18,12 @@ public sealed record TrustedIssuerConfigurationDto(
 public sealed record TrustedSigningKeyDto(
 	[property: JsonPropertyName("keyId")] string KeyId,
 	[property: JsonPropertyName("algorithm")] string Algorithm,
-	[property: JsonPropertyName("publicKeyMaterial")] string PublicKeyMaterial);
+	[property: JsonPropertyName("publicKeyMaterial")] string PublicKeyMaterial,
+	[property: JsonPropertyName("secretReference")] string? SecretReference = null)
+{
+	[JsonIgnore]
+	public string? ResolvedSecretMaterial { get; init; }
+}
 
 public sealed record ExternalAccessTokenValidationRequest(
 	[property: JsonPropertyName("integrationId")] Guid IntegrationId,

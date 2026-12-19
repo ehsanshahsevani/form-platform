@@ -22,13 +22,13 @@ A FormPlatform administrator must configure the Integration for Labrator in adva
 
 - The Integration is active and identifies the laboratory Tenant.
 - Direct Trust is enabled.
-- Labrator's issuer, public signing key, and expected audience are registered as a Trusted Issuer.
+- Labrator's issuer, RSA public key or HS256 secret reference, and expected audience are registered as a Trusted Issuer.
 - The audience sent in `X-Integration-Audience` is allowed for the Integration.
 - The Integration has the permissions required for provisioning and the APIs it will use.
 
-These administrative settings and public keys do not belong in the frontend. The frontend sends only the agreed Integration ID and audience in the request headers.
+FormPlatform Direct Trust supports RS256/RS384/RS512 and HS256 when explicitly allowed for the Trusted Issuer. For HS256, the secret is configured only in FormPlatform server-side secret configuration; the frontend continues sending the same Bearer token and headers. If the HS256 JWT has no `kid`, configure exactly one HS256 key for that issuer. These administrative settings and keys do not belong in the frontend. The frontend sends only the agreed Integration ID and audience in the request headers.
 
-The Labrator token must be a JWT signed by a trusted key and contain valid `iss`, `aud`, `exp`, `sub`, `jti`, `client_id`, and `kid` values. Identity claims required by this flow:
+The Labrator token must be a JWT signed by a trusted key and contain valid `iss`, `aud`, `exp`, `sub`, `jti`, and `client_id` values. A `kid`, when present, must match the trusted key. Identity claims required by this flow:
 
 | Claim | Requirement | Purpose |
 |---|---|---|

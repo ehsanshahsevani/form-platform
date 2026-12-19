@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using FormPlatform.Integration.Contracts.ExternalIdentities;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 
 namespace FormPlatform.Integration.Infrastructure.Services;
@@ -12,7 +13,16 @@ internal sealed class TrustedIssuerSigningKeyResolver : IDisposable
 	private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(5);
 	private static readonly TimeSpan UnknownKeyRefreshCooldown = TimeSpan.FromSeconds(30);
 	private readonly HttpClient _httpClient;
+	private readonly IConfiguration? _configuration;
 	private readonly MemoryCache _cache = new(new MemoryCacheOptions { SizeLimit = 512 });
+
+	public TrustedIssuerSigningKeyResolver(HttpClient httpClient, IConfiguration configuration)
+	{
+		ArgumentNullException.ThrowIfNull(httpClient);
+		ArgumentNullException.ThrowIfNull(configuration);
+		_httpClient = httpClient;
+		_configuration = configuration;
+	}
 
 	public TrustedIssuerSigningKeyResolver(HttpClient httpClient)
 	{
@@ -20,15 +30,31 @@ internal sealed class TrustedIssuerSigningKeyResolver : IDisposable
 		_httpClient = httpClient;
 	}
 
+	public Task<IReadOnlyList<TrustedSigningKeyDto>> ResolveAsync(
+		TrustedIssuerConfigurationDto issuer,
+		string keyId,
+		string algorithm,
+		CancellationToken cancellationToken)
+	{
+		return ResolveAsync(
+			Guid.NewGuid(),
+			issuer,
+			keyId,
+			algorithm,
+			cancellationToken);
+	}
+
 	public async Task<IReadOnlyList<TrustedSigningKeyDto>> ResolveAsync(
+		Guid integrationId,
 		TrustedIssuerConfigurationDto issuer,
 		string keyId,
 		string algorithm,
 		CancellationToken cancellationToken)
 	{
 		ArgumentNullException.ThrowIfNull(issuer);
-		if (string.IsNullOrWhiteSpace(keyId) == true
-			|| string.IsNullOrWhiteSpace(algorithm) == true)
+		if (integrationId == Guid.Empty
+			|| string.IsNullOrWhiteSpace(algorithm) == true
+			|| string.IsNullOrWhiteSpace(keyId) == true && algorithm != "HS256")
 		{
 			return Array.Empty<TrustedSigningKeyDto>();
 		}
@@ -37,7 +63,19 @@ internal sealed class TrustedIssuerSigningKeyResolver : IDisposable
 		var matchingConfiguredKeys = FindMatchingKeys(configuredKeys, keyId, algorithm);
 		if (matchingConfiguredKeys.Count > 0)
 		{
-			return matchingConfiguredKeys;
+			if (algorithm != "HS256")
+			{
+				return matchingConfiguredKeys;
+			}
+
+			var resolvedKeys = matchingConfiguredKeys
+				.Select(key => ResolveHmacSecret(integrationId, key))
+				.Where(key => key is not null)
+				.Cast<TrustedSigningKeyDto>()
+				.ToArray();
+			return resolvedKeys.Length == matchingConfiguredKeys.Count
+				? resolvedKeys
+				: Array.Empty<TrustedSigningKeyDto>();
 		}
 
 		var endpoint = await ResolveJwksUriAsync(issuer, cancellationToken);
@@ -305,13 +343,36 @@ internal sealed class TrustedIssuerSigningKeyResolver : IDisposable
 		string algorithm)
 	{
 		return keys
-			.Where(key => string.Equals(key.KeyId, keyId, StringComparison.Ordinal))
+			.Where(key => string.IsNullOrWhiteSpace(keyId) == true
+				? algorithm == "HS256"
+				: string.Equals(key.KeyId, keyId, StringComparison.Ordinal))
 			.Where(key => string.IsNullOrWhiteSpace(key.Algorithm) == true
 				|| string.Equals(key.Algorithm, algorithm, StringComparison.Ordinal))
 			.Select(key => string.IsNullOrWhiteSpace(key.Algorithm) == true
 				? key with { Algorithm = algorithm }
 				: key)
 			.ToArray();
+	}
+
+	private TrustedSigningKeyDto? ResolveHmacSecret(
+		Guid integrationId,
+		TrustedSigningKeyDto key)
+	{
+		if (Guid.TryParse(key.SecretReference, out var secretReference) == false
+			|| secretReference == Guid.Empty)
+		{
+			return null;
+		}
+
+		var configurationPath =
+			$"Authentication:ExternalHmacSecrets:{integrationId:D}:{secretReference:D}";
+		var secret = _configuration?[configurationPath];
+		if (string.IsNullOrWhiteSpace(secret) == true)
+		{
+			return null;
+		}
+
+		return key with { ResolvedSecretMaterial = secret };
 	}
 
 	private static bool IsSignatureKey(JsonElement keyElement)

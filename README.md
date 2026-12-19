@@ -11,7 +11,7 @@ cp .env.example .env   # optional; sane defaults are built in
 docker compose up --build
 ```
 
-This starts PostgreSQL, applies all FluentMigrator migrations to the initialized database, then starts the API. Scalar API Reference is at `http://localhost:8080/scalar`; health is at `http://localhost:8080/health`.
+This starts PostgreSQL, applies all FluentMigrator migrations to the initialized database, then starts the API. Scalar API Reference is at `http://localhost:8080/scalar`; health is at `http://localhost:8080/health`. CORS is configured through `Cors:AllowedOrigins` in `src/Presentation/FormPlatform.Api/appsettings.json`: an empty list or `*` allows any origin in every environment, while a list of exact origins restricts browser access. Configure the values that match your deployment and testing needs.
 
 ## Run the API locally
 

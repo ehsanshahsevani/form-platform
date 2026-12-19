@@ -87,7 +87,11 @@ public sealed class ExternalIdentityResolver(
 				issuer.Audience,
 				issuer.AllowedAlgorithms,
 				issuer.TrustedSigningKeys
-					.Select(key => new TrustedSigningKeyDto(key.KeyId, key.Algorithm, key.PublicKeyMaterial))
+					.Select(key => new TrustedSigningKeyDto(
+						key.KeyId,
+						key.Algorithm,
+						key.PublicKeyMaterial,
+						key.SecretReference))
 					.ToArray(),
 				issuer.TrustedProviderId,
 				issuer.MetadataAddress,

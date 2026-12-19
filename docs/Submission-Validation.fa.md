@@ -31,11 +31,11 @@ X-Tenant-Id: {tenantId}
 }
 ```
 
-برای اتصال مرورگر فرانت، CORS در `src/Presentation/FormPlatform.Api/appsettings.json` از بخش
-`Cors:AllowedOrigins` خوانده می‌شود. آرایهٔ خالی یعنی هر Origin، هر Header و هر Method مجاز است؛ با
-وارد کردن Originهای دقیق، فقط همان مبدأها مجاز می‌شوند. سیاست wildcard برای درخواست‌های دارای
-credential مرورگر (مثل cookie) قابل استفاده نیست؛ در حال حاضر API برای تست با Header مستأجر کار
-می‌کند.
+برای اتصال مرورگر فرانت، CORS از `Cors:AllowedOrigins` خوانده می‌شود. آرایهٔ خالی یا مقدار `*`
+همهٔ Originها را در هر محیط مجاز می‌کند؛ با واردکردن Originهای دقیق، فقط همان مبدأها پذیرفته
+می‌شوند. این تنظیم در `src/Presentation/FormPlatform.Api/appsettings.json` قرار دارد و به محیط
+Development یا Production وابسته نیست. Origin دقیق باید شامل scheme، host و در صورت نیاز port باشد؛
+مسیر، query و fragment جزو Origin نیستند.
 
 سپس داده‌ها را به Endpoint زیر می‌فرستد:
 
@@ -281,9 +281,9 @@ X-Tenant-Id: {tenantId}
 
 | فایل | نقش |
 |---|---|
-| `src/Presentation/FormPlatform.Api/appsettings.json` | مقدار فعلی `Cors:AllowedOrigins` را نگه می‌دارد؛ آرایهٔ خالی یعنی همهٔ مبدأها مجازند. |
-| `src/Presentation/FormPlatform.Api/ApiCorsSettings.cs` | مدل strongly typed تنظیمات CORS است. |
-| `src/Presentation/FormPlatform.Api/CorsRegistration.cs` | آرایه را می‌خواند؛ در حالت خالی `AllowAnyOrigin` و در حالت پر `WithOrigins` را اعمال می‌کند؛ Header و Method را باز می‌گذارد. |
+| `src/Presentation/FormPlatform.Api/appsettings.json` | مقدار پیش‌فرض `Cors:AllowedOrigins` را روی `*` می‌گذارد؛ آرایهٔ خالی هم همهٔ Originها را مجاز می‌کند. برای محدودسازی، فهرست Originهای دقیق را قرار دهید. |
+| `src/Presentation/FormPlatform.Api/Common/ApiCorsSettings.cs` | مدل strongly typed تنظیمات CORS است. |
+| `src/Presentation/FormPlatform.Api/Extensions/CorsRegistration.cs` | آرایهٔ خالی یا `*` را به `AllowAnyOrigin` و فهرست Originهای دقیق را به `WithOrigins` تبدیل می‌کند. |
 | `src/Presentation/FormPlatform.Api/Program.cs` | سیاست را ثبت می‌کند و `UseCors()` را پیش از Middleware احراز هویت و Tenant اجرا می‌کند تا preflight پاسخ بگیرد. |
 
 این اعتبارسنجی مقدارها را با قرارداد نسخهٔ منتشرشده می‌سنجد؛ قواعد تجاری پیچیده، اعتبارسنجی سمت

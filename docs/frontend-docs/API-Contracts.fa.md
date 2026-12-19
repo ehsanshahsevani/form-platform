@@ -223,7 +223,7 @@ Tenant بدون سفارشی‌سازی از نسخهٔ پایهٔ منتشرش�
 | `GET` / `POST` | `/api/v1/integrations/{integrationId}/credentials` | فهرست متادیتا یا صدور Credential تازه؛ Secret فقط در پاسخ صدور |
 | `POST` | `/api/v1/integrations/{integrationId}/credentials/{credentialId}/rotate` | صدور Secret جدید و ابطال Credential قبلی در همان ذخیره‌سازی |
 | `DELETE` | `/api/v1/integrations/{integrationId}/credentials/{credentialId}` | ابطال Credential |
-| `GET` / `POST` | `/api/v1/integrations/{integrationId}/trusted-issuers` | خواندن/ثبت Issuer با کلید RSA ثابت یا Metadata/JWKS ثبت‌شده |
+| `GET` / `POST` | `/api/v1/integrations/{integrationId}/trusted-issuers` | خواندن/ثبت Issuer با کلید RSA، مرجع HS256 یا Metadata/JWKS ثبت‌شده |
 | `PUT` | `/api/v1/integrations/{integrationId}/trusted-issuers/{trustedProviderId}` | ویرایش Issuer، Audienceها، الگوریتم‌ها، کلیدها و endpoint مورداعتماد |
 | `PUT` | `/api/v1/integrations/{integrationId}/trusted-issuers/{trustedProviderId}/status` | فعال/غیرفعال‌کردن Issuer |
 | `PUT` | `/api/v1/integrations/{integrationId}/trusted-issuers/{trustedProviderId}/signing-keys` | جایگزینی کلیدهای ثبت‌شده |
@@ -255,7 +255,7 @@ X-Integration-Audience: <registered-audience>
 }
 ```
 
-می‌توان به‌جای `jwksUri`، `metadataAddress` معتبر OIDC داد. Metadata باید همان `issuer` ثبت‌شده را برگرداند. هر دو URL باید HTTPS روی پورت 443 باشند؛ Redirect پذیرفته نمی‌شود و مقصد اتصال فقط IP عمومی است.
+می‌توان به‌جای `jwksUri`، `metadataAddress` معتبر OIDC داد. Metadata باید همان `issuer` ثبت‌شده را برگرداند. هر دو URL باید HTTPS روی پورت 443 باشند؛ Redirect پذیرفته نمی‌شود و مقصد اتصال فقط IP عمومی است. برای HS256 مقدار `algorithm` برابر `HS256`، مقدار `publicKeyMaterial` رشتهٔ خالی و `secretReference` یک GUID یکتا است. secret متناظر را از Secret Store یا environment با مسیر `Authentication:ExternalHmacSecrets:{integrationId}:{secretReference}` به API بدهید؛ API آن را در پاسخ تنظیمات برنمی‌گرداند. اگر JWT فاقد `kid` است، برای Issuer فقط یک کلید HS256 ثبت کنید.
 
 ## وضعیت پیاده‌سازی و راستی‌آزمایی
 

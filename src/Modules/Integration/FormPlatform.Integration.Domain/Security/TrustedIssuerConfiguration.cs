@@ -86,20 +86,17 @@ public sealed class TrustedIssuerConfiguration
 		string? jwksUri = null,
 		DateTime? nowUtc = null)
 	{
-		if (Uri.TryCreate(issuer, UriKind.Absolute, out var issuerUri) == false
-			|| issuerUri.Scheme != Uri.UriSchemeHttps
-			|| string.IsNullOrWhiteSpace(issuerUri.UserInfo) == false
-			|| IsBlockedHost(issuerUri) == true)
+		if (IsValidIssuer(issuer) == false)
 		{
-			throw new ArgumentException("Trusted issuer must be an absolute public HTTPS URI.", nameof(issuer));
+			throw new ArgumentException("Trusted issuer must be a valid exact issuer identifier.", nameof(issuer));
 		}
 
 		var audiences = NormalizeRequiredValues(expectedAudiences, nameof(expectedAudiences));
 		var algorithms = NormalizeRequiredValues(allowedAlgorithms, nameof(allowedAlgorithms));
-		if (algorithms.Any(algorithm => IsAllowedAsymmetricAlgorithm(algorithm) == false) == true)
+		if (algorithms.Any(algorithm => IsAllowedSigningAlgorithm(algorithm) == false) == true)
 		{
 			throw new ArgumentException(
-				"Only explicitly supported asymmetric signing algorithms are allowed.",
+				"Only explicitly supported signing algorithms are allowed.",
 				nameof(allowedAlgorithms));
 		}
 
@@ -107,6 +104,13 @@ public sealed class TrustedIssuerConfiguration
 		var normalizedJwksUri = ValidateOptionalHttpsEndpoint(jwksUri, nameof(jwksUri));
 		var hasTrustedDiscoveryEndpoint = string.IsNullOrWhiteSpace(normalizedMetadataAddress) == false
 			|| string.IsNullOrWhiteSpace(normalizedJwksUri) == false;
+		if (hasTrustedDiscoveryEndpoint == true && IsAbsoluteHttpsIssuer(issuer!) == false)
+		{
+			throw new ArgumentException(
+				"Metadata and JWKS discovery require an absolute HTTPS issuer.",
+				nameof(issuer));
+		}
+
 		var keys = NormalizeKeys(trustedSigningKeys, hasTrustedDiscoveryEndpoint);
 
 		if (keys.Length == 0 && hasTrustedDiscoveryEndpoint == false)
@@ -227,9 +231,36 @@ public sealed class TrustedIssuerConfiguration
 		UpdatedAtUtc = nowUtc;
 	}
 
-	private static bool IsAllowedAsymmetricAlgorithm(string algorithm)
+	private static bool IsAllowedSigningAlgorithm(string algorithm)
 	{
-		return algorithm is "RS256" or "RS384" or "RS512";
+		return algorithm is "RS256" or "RS384" or "RS512" or "HS256";
+	}
+
+	private static bool IsValidIssuer(string? issuer)
+	{
+		if (string.IsNullOrWhiteSpace(issuer) == true
+			|| issuer.Length > 500
+			|| issuer.Any(character => char.IsControl(character) == true || char.IsWhiteSpace(character) == true))
+		{
+			return false;
+		}
+
+		if (Uri.TryCreate(issuer, UriKind.Absolute, out var issuerUri) == false)
+		{
+			return true;
+		}
+
+		return issuerUri.Scheme == Uri.UriSchemeHttps
+			&& string.IsNullOrWhiteSpace(issuerUri.UserInfo) == true
+			&& IsBlockedHost(issuerUri) == false;
+	}
+
+	private static bool IsAbsoluteHttpsIssuer(string issuer)
+	{
+		return Uri.TryCreate(issuer, UriKind.Absolute, out var issuerUri) == true
+			&& issuerUri.Scheme == Uri.UriSchemeHttps
+			&& string.IsNullOrWhiteSpace(issuerUri.UserInfo) == true
+			&& IsBlockedHost(issuerUri) == false;
 	}
 
 	private void ValidateUpdateTime(DateTime nowUtc)
@@ -342,23 +373,12 @@ public sealed class TrustedIssuerConfiguration
 		var normalizedKeys = keys
 			.Where(key => string.IsNullOrWhiteSpace(key.KeyId) == false)
 			.Where(key => string.IsNullOrWhiteSpace(key.Algorithm) == false)
-			.Where(key => string.IsNullOrWhiteSpace(key.PublicKeyMaterial) == false)
-			.Select(key => new TrustedSigningKeyConfiguration(
-				key.KeyId.Trim(),
-				key.Algorithm.Trim(),
-				key.PublicKeyMaterial.Trim()))
+			.Select(NormalizeKey)
 			.ToArray();
 
 		if (normalizedKeys.Length == 0 && allowEmpty == false)
 		{
 			throw new ArgumentException("At least one trusted signing key is required.", nameof(keys));
-		}
-
-		if (normalizedKeys.Any(key => key.PublicKeyMaterial.Contains("PRIVATE KEY", StringComparison.OrdinalIgnoreCase)) == true)
-		{
-			throw new ArgumentException(
-				"Trusted signing-key configuration must not contain private key material.",
-				nameof(keys));
 		}
 
 		if (normalizedKeys.Select(key => key.KeyId).Distinct(StringComparer.Ordinal).Count() != normalizedKeys.Length)
@@ -367,5 +387,43 @@ public sealed class TrustedIssuerConfiguration
 		}
 
 		return normalizedKeys;
+	}
+
+	private static TrustedSigningKeyConfiguration NormalizeKey(TrustedSigningKeyConfiguration key)
+	{
+		var keyId = key.KeyId.Trim();
+		var algorithm = key.Algorithm.Trim();
+		if (algorithm == "HS256")
+		{
+			if (Guid.TryParse(key.SecretReference, out var secretReference) == false
+				|| secretReference == Guid.Empty
+				|| string.IsNullOrWhiteSpace(key.PublicKeyMaterial) == false)
+			{
+				throw new ArgumentException(
+					"HS256 keys require a GUID secret reference and must not contain public key material.",
+				nameof(key));
+			}
+
+			return new TrustedSigningKeyConfiguration(
+				keyId,
+				algorithm,
+				string.Empty,
+				secretReference.ToString("D"));
+		}
+
+		if (algorithm is not ("RS256" or "RS384" or "RS512")
+			|| string.IsNullOrWhiteSpace(key.PublicKeyMaterial) == true
+			|| string.IsNullOrWhiteSpace(key.SecretReference) == false
+			|| key.PublicKeyMaterial.Contains("PRIVATE KEY", StringComparison.OrdinalIgnoreCase) == true)
+		{
+			throw new ArgumentException(
+				"RSA signing keys require public PEM material and must not contain private key material or a secret reference.",
+				nameof(key));
+		}
+
+		return new TrustedSigningKeyConfiguration(
+			keyId,
+			algorithm,
+			key.PublicKeyMaterial.Trim());
 	}
 }

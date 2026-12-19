@@ -53,8 +53,7 @@ services:
       SEQ_API_KEY: ${SEQ_API_KEY:-}
       ASPNETCORE_URLS: http://+:8080
       # Local development stack. For Production, set ASPNETCORE_ENVIRONMENT=Production
-      # and provide the required secrets via environment variables
-      # (Cors__AllowedOrigins__0, Identity__Security__OtpHashKey, Authentication:Jwt:* signing keys).
+      # and provide the required secrets via environment variables.
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
     extra_hosts:
       - "host.docker.internal:host-gateway"

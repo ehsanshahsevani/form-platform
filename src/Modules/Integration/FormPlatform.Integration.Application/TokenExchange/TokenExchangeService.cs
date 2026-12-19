@@ -127,7 +127,8 @@ public sealed class TokenExchangeService(
 				issuer.TrustedSigningKeys.Select(key => new TrustedSigningKeyDto(
 					key.KeyId,
 					key.Algorithm,
-					key.PublicKeyMaterial)).ToArray(),
+					key.PublicKeyMaterial,
+					key.SecretReference)).ToArray(),
 				issuer.TrustedProviderId,
 				issuer.MetadataAddress,
 				issuer.JwksUri,

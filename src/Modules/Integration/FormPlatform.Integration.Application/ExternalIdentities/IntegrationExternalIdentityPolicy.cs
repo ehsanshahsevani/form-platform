@@ -125,7 +125,11 @@ public sealed class IntegrationExternalIdentityPolicy
 		}
 
 		var signingKey = issuer.TrustedSigningKeys.SingleOrDefault(
-			key => string.Equals(key.KeyId, evidence.SigningKeyId, StringComparison.Ordinal));
+			key => string.IsNullOrWhiteSpace(evidence.SigningKeyId) == true
+				? evidence.SigningAlgorithm == "HS256"
+					&& issuer.TrustedSigningKeys.Count(candidate => candidate.Algorithm == "HS256") == 1
+					&& key.Algorithm == "HS256"
+				: string.Equals(key.KeyId, evidence.SigningKeyId, StringComparison.Ordinal));
 		if (signingKey is null
 			&& string.IsNullOrWhiteSpace(issuer.MetadataAddress) == true
 			&& string.IsNullOrWhiteSpace(issuer.JwksUri) == true)

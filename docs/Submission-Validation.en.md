@@ -33,9 +33,9 @@ Response shape:
 ```
 
 Browser access is controlled by `Cors:AllowedOrigins` in
-`src/Presentation/FormPlatform.Api/appsettings.json`. An empty array allows any origin, header, and method;
-listing exact origins restricts access to those origins. Wildcard origins cannot be combined with
-browser credential requests such as cookies. The current test flow uses the Tenant header.
+`src/Presentation/FormPlatform.Api/appsettings.json`. An empty array or `*` allows any origin in
+every environment; a list of exact origins restricts browser access to those origins. Exact origins
+contain a scheme, host, and optional port; paths, queries, and fragments are not part of an origin.
 
 The client then sends values to:
 
@@ -281,9 +281,9 @@ Assume `age` must be an integer from 18 to 120, and the client sends `17.5`:
 
 | File | Responsibility |
 |---|---|
-| `src/Presentation/FormPlatform.Api/appsettings.json` | Holds the current `Cors:AllowedOrigins` value; an empty array allows all origins. |
-| `src/Presentation/FormPlatform.Api/ApiCorsSettings.cs` | Strongly typed CORS settings model. |
-| `src/Presentation/FormPlatform.Api/CorsRegistration.cs` | Reads the list; uses `AllowAnyOrigin` when it is empty and `WithOrigins` when populated; allows headers and methods. |
+| `src/Presentation/FormPlatform.Api/appsettings.json` | Defaults `Cors:AllowedOrigins` to `*`; an empty array also allows any origin. Set exact origins to restrict access. |
+| `src/Presentation/FormPlatform.Api/Common/ApiCorsSettings.cs` | Strongly typed CORS settings model. |
+| `src/Presentation/FormPlatform.Api/Extensions/CorsRegistration.cs` | Uses `AllowAnyOrigin` for an empty list or `*`, and `WithOrigins` for an exact list. |
 | `src/Presentation/FormPlatform.Api/Program.cs` | Registers the policy and calls `UseCors()` before authentication and Tenant middleware so preflight requests can be answered. |
 
 This validates values against the published version's field contract. Complex business rules,

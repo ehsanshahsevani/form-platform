@@ -79,7 +79,7 @@ builder.Services.AddSwaggerGen(options =>
 		});
 	options.OperationFilter<OpenApiAuthorizationOperationFilter>();
 });
-builder.Services.AddApiCors(builder.Configuration, builder.Environment);
+builder.Services.AddApiCors(builder.Configuration);
 builder.Services.AddApiRateLimiting(builder.Configuration);
 builder.Services.AddIdentityJwtAuthentication(builder.Configuration, builder.Environment);
 builder.Services.AddAuthentication()
@@ -185,6 +185,7 @@ app.Run();
 
 static async Task BootstrapPlatformAdminAsync(WebApplication app)
 {
+	var logger = app.Logger;
 	var enabled = app.Configuration.GetValue<bool>("Identity:Bootstrap:Enabled");
 	if (enabled == false)
 	{
@@ -201,18 +202,31 @@ static async Task BootstrapPlatformAdminAsync(WebApplication app)
 		throw new InvalidOperationException("Enabled Platform Admin bootstrap requires phone, email and password configuration.");
 	}
 
-	await using var scope = app.Services.CreateAsyncScope();
-	var userBootstrapper = scope.ServiceProvider.GetRequiredService<IPlatformAdminBootstrapper>();
-	var roleBootstrapper = scope.ServiceProvider.GetRequiredService<IPlatformRoleBootstrapper>();
-	var platformUserId = await userBootstrapper.EnsureInitialPlatformAdminAsync(
-		phoneNumber,
-		email,
-		password,
-		CancellationToken.None);
-	await roleBootstrapper.EnsureRoleAsync(
-		platformUserId,
-		PlatformRole.PlatformAdmin,
-		CancellationToken.None);
+	logger.LogInformation("Initial platform administrator bootstrap started");
+	try
+	{
+		await using var scope = app.Services.CreateAsyncScope();
+		var userBootstrapper = scope.ServiceProvider.GetRequiredService<IPlatformAdminBootstrapper>();
+		var roleBootstrapper = scope.ServiceProvider.GetRequiredService<IPlatformRoleBootstrapper>();
+		var platformUserId = await userBootstrapper.EnsureInitialPlatformAdminAsync(
+			phoneNumber,
+			email,
+			password,
+			CancellationToken.None);
+		await roleBootstrapper.EnsureRoleAsync(
+			platformUserId,
+			PlatformRole.PlatformAdmin,
+			CancellationToken.None);
+
+		logger.LogInformation(
+			"Initial platform administrator bootstrap completed for {PlatformUserId}",
+			platformUserId);
+	}
+	catch (Exception exception)
+	{
+		logger.LogError(exception, "Initial platform administrator bootstrap failed");
+		throw;
+	}
 }
 
 public partial class Program;

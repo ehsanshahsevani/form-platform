@@ -29,7 +29,8 @@ public static class IntegrationInfrastructureRegistration
 				new HttpClient(PublicHttpsHandlerFactory.Create())
 				{
 					Timeout = TimeSpan.FromSeconds(5)
-				}));
+				},
+				configuration));
 		services.AddSingleton<IRuntimeAudienceCatalog, ConfiguredRuntimeAudienceCatalog>();
 		services.AddScoped<IIntegrationRepository, EfIntegrationRepository>();
 		services.AddSingleton<IntegrationSecretFactory>();

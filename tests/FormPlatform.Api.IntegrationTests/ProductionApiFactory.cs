@@ -11,10 +11,13 @@ namespace FormPlatform.Api.IntegrationTests;
 
 public sealed class ProductionApiFactory : WebApplicationFactory<Program>
 {
+	public string? CorsOrigin { get; set; } = "https://frontend.example.test";
+
 	protected override void ConfigureWebHost(IWebHostBuilder builder)
 	{
 		builder.UseEnvironment("Production");
-		builder.UseSetting("Cors:AllowedOrigins:0", "https://frontend.example.test");
+		builder.UseSetting("Cors:AllowedOrigins:0", CorsOrigin ?? string.Empty);
+
 		using var signingKey = RSA.Create(2048);
 		var publicKeyPem = signingKey.ExportSubjectPublicKeyInfoPem();
 		var privateKeyPem = signingKey.ExportPkcs8PrivateKeyPem();

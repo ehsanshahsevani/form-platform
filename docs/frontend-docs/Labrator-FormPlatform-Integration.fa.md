@@ -6,6 +6,8 @@
 
 کاربر ابتدا در Labrator وارد پنل می‌شود. فرانت‌اند همان **Access Token لابراتوار** را بدون تبدیل یا تعویض، در درخواست‌های HTTPS به FormPlatform می‌فرستد. FormPlatform توکن را با تنظیمات Direct Trust همان Integration اعتبارسنجی می‌کند. توکن Labrator برای این APIها قابل‌استفاده نیست مگر اینکه Issuer، کلید امضا، Audience و Integration در FormPlatform از قبل تنظیم شده باشند.
 
+FormPlatform الگوریتم‌های RSA شامل RS256/RS384/RS512 و HS256 را برای Direct Trust می‌پذیرد، مشروط به اینکه برای Trusted Issuer همان Integration مجاز شده باشند. در حالت HS256، secret فقط در تنظیمات امن سمت سرور FormPlatform قرار می‌گیرد و فرانت همچنان همان Bearer token را بدون تغییر ارسال می‌کند. اگر توکن `kid` ندارد، برای آن Issuer فقط یک کلید HS256 تنظیم شود.
+
 هر درخواست مدیریتی یا Runtime در این اتصال این هدرها را دارد:
 
 ```http
@@ -22,13 +24,13 @@ X-Integration-Audience: <audience مجاز ثبت‌شده برای Integration>
 
 - Integration فعال باشد و Tenant لابراتوار را مشخص کند.
 - Direct Trust فعال باشد.
-- Issuer، کلید عمومی امضای Labrator و Audience مورد انتظار در Trusted Issuer ثبت شده باشند.
+- Issuer، کلید RSA عمومی یا مرجع کلید HS256 Labrator و Audience مورد انتظار در Trusted Issuer ثبت شده باشند.
 - Audience ارسالی در `X-Integration-Audience` در فهرست Audienceهای مجاز Integration باشد.
 - Permissionهای لازم برای آماده‌سازی و APIهای مورد استفاده به Integration داده شده باشند.
 
 این تنظیمات مدیریتی و کلید عمومی در فرانت‌اند قرار نمی‌گیرند. فرانت‌اند فقط Integration ID و Audience هماهنگ‌شده را به‌عنوان Header می‌فرستد.
 
-توکن Labrator باید JWT امضاشده با کلید مورداعتماد باشد و `iss`, `aud`, `exp`, `sub`, `jti`, `client_id` و `kid` معتبر داشته باشد. Claimهای هویتی موردنیاز این جریان:
+توکن Labrator باید JWT امضاشده با کلید مورداعتماد باشد و `iss`, `aud`, `exp`, `sub`, `jti` و `client_id` معتبر داشته باشد. `kid` در صورت وجود باید با کلید ثبت‌شده تطبیق کند؛ اگر توکن HS256 فاقد `kid` است، برای آن Issuer دقیقاً یک کلید HS256 ثبت کنید. Claimهای هویتی موردنیاز این جریان:
 
 | Claim | نیاز | کاربرد |
 |---|---|---|

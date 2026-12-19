@@ -142,6 +142,12 @@ public sealed class IntegrationDomainTests
 		Assert.Equal("form-platform-runtime", issuer.Audience);
 		Assert.Equal("public-key-material", issuer.TrustedSigningKeys[0].PublicKeyMaterial);
 		Assert.Equal(TrustedIssuerStatus.Active, issuer.Status);
+		var legacyIssuer = TrustedIssuerConfiguration.Create(
+			"Labrator.Api",
+			"FormPlatform.Api",
+			["RS256"],
+			[CreateKey()]);
+		Assert.Equal("Labrator.Api", legacyIssuer.Issuer);
 		issuer.Disable(Now.AddMinutes(1));
 		Assert.Equal(TrustedIssuerStatus.Disabled, issuer.Status);
 		issuer.Activate(Now.AddMinutes(2));

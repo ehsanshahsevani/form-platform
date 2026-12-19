@@ -53,10 +53,18 @@ internal static class ExternalAdministratorProvisioningEndpoints
 				"The external token is missing required identity claims.");
 		}
 
-		if (Guid.TryParse(principal.FindFirstValue("lab_id"), out var labId) == false
-			|| labId == Guid.Empty
-			|| Guid.TryParse(principal.FindFirstValue("tenant_id"), out var integrationTenantId) == false
-			|| integrationTenantId != labId)
+		if (Guid.TryParse(principal.FindFirstValue("tenant_id"), out var integrationTenantId) == false
+			|| integrationTenantId == Guid.Empty)
+		{
+			return ApiProblemResponses.Create(
+				StatusCodes.Status403Forbidden,
+				"tenant.scope.mismatch",
+				"The request is not authorized.");
+		}
+
+		var externalLabIdValue = principal.FindFirstValue("lab_id");
+		if (Guid.TryParse(externalLabIdValue, out var externalLabId) == true
+			&& externalLabId != integrationTenantId)
 		{
 			return ApiProblemResponses.Create(
 				StatusCodes.Status403Forbidden,
@@ -69,7 +77,7 @@ internal static class ExternalAdministratorProvisioningEndpoints
 			subject,
 			phoneNumber,
 			email,
-			labId,
+			integrationTenantId,
 			cancellationToken);
 		return Results.Ok(result);
 	}

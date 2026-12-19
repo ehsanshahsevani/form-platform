@@ -31,7 +31,7 @@ X-Integration-Id: <Integration GUID>
 X-Integration-Audience: <audience registered for the Integration>
 ```
 
-FormPlatform validates the token against the trusted issuer and public key configured for that Integration. The signature, RS256 algorithm, `kid`, issuer, audience, validity period, `typ=at+jwt`, `token_purpose=external_respondent`, `sub`, `jti`, `client_id`, and scopes must be valid. The token must include `phone_number`; `email` is optional. Each required scope must be allowed by both the JWT and the Integration permissions.
+FormPlatform validates the token against the trusted issuer and key configured for that Integration. RS256/RS384/RS512 and HS256 are supported and must be explicitly enabled in that issuer allowlist. Keep HS256 secrets in the host Secret Store or environment configuration; management APIs accept only a secret reference and the database never stores the secret. Configure exactly one HS256 key for an issuer when its JWT has no `kid`. The signature, allowed algorithm, issuer, audience, validity period, `token_purpose=external_respondent`, `sub`, `jti`, `client_id`, and scopes must be valid; a `kid`, when present, must match the trusted key, and `typ=at+jwt` is checked when supplied. The token must include `phone_number`; `email` is optional. Each required scope must be allowed by both the JWT and the Integration permissions.
 
 To apply local management authorization, the provisioning operation links the external identity to a local user once. The link key is the exact `(issuer, sub)` pair. On later Forms management requests, FormPlatform resolves the link and uses the local subject for role and membership checks. Runtime requests retain the external subject.
 

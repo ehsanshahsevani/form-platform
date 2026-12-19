@@ -213,7 +213,7 @@ Integration management routes under `/api/v1/integrations` require an active Ten
 | `GET` / `POST` | `/api/v1/integrations/{integrationId}/credentials` | List credential metadata or issue a new credential; secret appears only on issue |
 | `POST` | `/api/v1/integrations/{integrationId}/credentials/{credentialId}/rotate` | Issue a new secret and revoke the old credential in the same save |
 | `DELETE` | `/api/v1/integrations/{integrationId}/credentials/{credentialId}` | Revoke a credential |
-| `GET` / `POST` | `/api/v1/integrations/{integrationId}/trusted-issuers` | Read/register Issuer with static RSA keys or registered Metadata/JWKS |
+| `GET` / `POST` | `/api/v1/integrations/{integrationId}/trusted-issuers` | Read/register Issuer with RSA keys, an HS256 secret reference, or registered Metadata/JWKS |
 | `PUT` | `/api/v1/integrations/{integrationId}/trusted-issuers/{trustedProviderId}` | Update Issuer, audiences, algorithms, keys, and trusted endpoint |
 | `PUT` | `/api/v1/integrations/{integrationId}/trusted-issuers/{trustedProviderId}/status` | Enable/disable Issuer |
 | `PUT` | `/api/v1/integrations/{integrationId}/trusted-issuers/{trustedProviderId}/signing-keys` | Replace registered keys |
@@ -236,7 +236,7 @@ Example registration of an Issuer with a configured JWKS URL (this body is set b
 }
 ```
 
-An OIDC `metadataAddress` may be used instead of `jwksUri`; Metadata must return the exact registered `issuer`. Both URLs must use HTTPS on port 443. Redirects are rejected and outbound connections are limited to public IP addresses.
+An OIDC `metadataAddress` may be used instead of `jwksUri`; Metadata must return the exact registered `issuer`. Both URLs must use HTTPS on port 443. Redirects are rejected and outbound connections are limited to public IP addresses. For HS256, set `algorithm` to `HS256`, `publicKeyMaterial` to an empty string, and `secretReference` to a unique GUID. Supply the corresponding UTF-8 secret (at least 32 bytes) to the API using a Secret Store or an environment variable such as `Authentication__ExternalHmacSecrets__{integrationGuid}__{secretGuid}`. The secret is never returned by configuration APIs. If the JWT has no `kid`, configure only one HS256 key for that issuer.
 
 Direct Trust uses the same `/api/v1/runtime` routes. Send the external Bearer access token with:
 
