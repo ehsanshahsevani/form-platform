@@ -1,0 +1,124 @@
+@baseUrl = http://127.0.0.1:5080
+
+# Current operator-managed onboarding flow.
+# Replace placeholders locally. Do not commit credentials or real public-key material.
+@platformAdminPhone = <10-digit-phone-without-leading-zero>
+@platformAdminPassword = <platform-admin-password>
+@tenantCode = labrator-example
+@tenantName = Labrator Example Laboratory
+@integrationName = Labrator Example
+@clientIdentifier = labrator-example
+@integrationAudience = FormPlatform.Api
+@labratorPublicKeyPem = <Labrator-RS256-public-key-PEM>
+
+### Sign in as the FormPlatform platform administrator
+# The selection ticket expires quickly and can be used only once.
+# @name loginForPlatformScope
+POST {{baseUrl}}/api/v1/identity/login/password
+Content-Type: application/json
+
+{
+  "phoneNumber": "{{platformAdminPhone}}",
+  "password": "{{platformAdminPassword}}"
+}
+
+### Select the platform administrator scope
+# @name selectPlatformScope
+POST {{baseUrl}}/api/v1/tenant-access/select-platform
+Content-Type: application/json
+
+{
+  "selectionTicket": "{{loginForPlatformScope.response.body.$.selectionTicket}}"
+}
+
+### Create a Tenant
+# The creating platform administrator is automatically given TenantAdmin membership.
+# @name createTenant
+POST {{baseUrl}}/api/v1/platform/tenants
+Authorization: Bearer {{selectPlatformScope.response.body.$.accessToken}}
+Content-Type: application/json
+
+{
+  "code": "{{tenantCode}}",
+  "name": "{{tenantName}}"
+}
+
+### Sign in again to select the new Tenant
+# The previous selection ticket was consumed when selecting the platform scope.
+# @name loginForTenantScope
+POST {{baseUrl}}/api/v1/identity/login/password
+Content-Type: application/json
+
+{
+  "phoneNumber": "{{platformAdminPhone}}",
+  "password": "{{platformAdminPassword}}"
+}
+
+### Select the Tenant scope
+# @name selectTenantScope
+POST {{baseUrl}}/api/v1/tenant-access/select
+Content-Type: application/json
+
+{
+  "selectionTicket": "{{loginForTenantScope.response.body.$.selectionTicket}}",
+  "tenantId": "{{createTenant.response.body.$.tenantId}}"
+}
+
+### Register the Labrator Integration for this Tenant
+# Development resolves the Tenant from X-Tenant-Id; production uses the selected Tenant scope.
+# @name createIntegration
+POST {{baseUrl}}/api/v1/integrations
+Authorization: Bearer {{selectTenantScope.response.body.$.accessToken}}
+X-Tenant-Id: {{createTenant.response.body.$.tenantId}}
+Content-Type: application/json
+
+{
+  "name": "{{integrationName}}",
+  "clientIdentifier": "{{clientIdentifier}}",
+  "permissions": [
+    "form.metadata.read",
+    "form.runtime.access",
+    "submission.create",
+    "submission.read",
+    "form.tenant.manage",
+    "identity.tenant_admin.provision"
+  ],
+  "audiences": [
+    "{{integrationAudience}}"
+  ]
+}
+
+### Register Labrator as a Trusted Issuer
+# Supply the public key matching the private key used by Labrator.
+# Labrator's private key must never be sent to FormPlatform.
+POST {{baseUrl}}/api/v1/integrations/{{createIntegration.response.body.$.integration.integrationId}}/trusted-issuers
+Authorization: Bearer {{selectTenantScope.response.body.$.accessToken}}
+X-Tenant-Id: {{createTenant.response.body.$.tenantId}}
+Content-Type: application/json
+
+{
+  "issuer": "Labrator.Api",
+  "expectedAudiences": [
+    "{{integrationAudience}}"
+  ],
+  "allowedAlgorithms": [
+    "RS256"
+  ],
+  "trustedSigningKeys": [
+    {
+      "keyId": "labrator-rs256-1",
+      "algorithm": "RS256",
+      "publicKeyMaterial": "{{labratorPublicKeyPem}}"
+    }
+  ]
+}
+
+### Enable Direct Trust for this Integration
+PUT {{baseUrl}}/api/v1/integrations/{{createIntegration.response.body.$.integration.integrationId}}/direct-trust
+Authorization: Bearer {{selectTenantScope.response.body.$.accessToken}}
+X-Tenant-Id: {{createTenant.response.body.$.tenantId}}
+Content-Type: application/json
+
+{
+  "isEnabled": true
+}

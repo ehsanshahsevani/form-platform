@@ -17,7 +17,7 @@ POST {{baseUrl}}/api/v1/identity/login/password
 Content-Type: application/json
 
 {
-  "phoneNumber": "09172033053",
+  "phoneNumber": "9172033053",
   "password": "ehsan123#Sh!..."
 }
 
